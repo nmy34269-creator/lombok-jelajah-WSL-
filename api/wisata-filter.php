@@ -10,7 +10,7 @@ $limit = min(100, max(1, (int) ($_GET['limit'] ?? 30)));
 $where = []; $params = [];
 if ($q !== '') { $where[] = '(nama_wisata LIKE ? OR alamat_lengkap LIKE ? OR daya_tarik LIKE ?)'; $params[]="%$q%";$params[]="%$q%";$params[]="%$q%"; }
 if ($kab !== '') { $where[]='kabupaten_kota LIKE ?'; $params[]="%$kab%"; }
-if ($kat !== '') { $where[]='(kategori LIKE ? OR kelompok_kategori LIKE ?)'; $params[]="%$kat%";$params[]="%$kat%"; }
+if ($kat !== '') { $where[]='(kategori = ? OR kelompok_kategori = ?)'; $params[]=$kat;$params[]=$kat; }
 $sql = 'SELECT * FROM wisata';
 if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
 $sql .= ' ORDER BY no_urut ASC LIMIT ' . $limit;

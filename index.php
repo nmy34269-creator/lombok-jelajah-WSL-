@@ -61,8 +61,8 @@ $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
   <section class="section category-section">
     <div class="section-heading"><div><span class="eyebrow">Mulai dari minatmu</span><h2>Jelajahi Berdasarkan Kategori</h2></div></div>
     <div class="category-pills">
-      <?php foreach (['Pantai','Air Terjun','Gunung & Bukit','Desa Adat','Kuliner','Gili'] as $cat): ?>
-        <a href="destinasi.php?kategori=<?= urlencode($cat) ?>"><span><?= substr($cat,0,1) ?></span><?= htmlspecialchars($cat) ?></a>
+      <?php foreach ($kategori as $cat): ?>
+        <a href="destinasi.php?kategori=<?= urlencode($cat) ?>"><span><?= htmlspecialchars(mb_substr($cat, 0, 1, 'UTF-8')) ?></span><?= htmlspecialchars($cat) ?></a>
       <?php endforeach; ?>
     </div>
   </section>
