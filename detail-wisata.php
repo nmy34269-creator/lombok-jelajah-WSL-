@@ -21,7 +21,42 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
     <div class="detail-content">
       <section class="info-card"><span class="eyebrow">Tentang destinasi</span><h2>Rasakan pengalaman Lombok</h2><p><?= nl2br(htmlspecialchars($w['daya_tarik']?:'Nikmati keindahan alam dan pengalaman lokal di destinasi ini.')) ?></p><dl><div><dt>Alamat</dt><dd><?= htmlspecialchars($w['alamat_lengkap']?:'-') ?></dd></div><div><dt>Jam operasional</dt><dd><?= htmlspecialchars($w['jam_operasional']?:'-') ?></dd></div><div><dt>Harga tiket</dt><dd><?= htmlspecialchars($w['harga_tiket']?:'Informasi belum tersedia') ?></dd></div></dl><div class="map-actions"><?php if($w['url_gmaps']): ?><a class="btn btn-outline" target="_blank" rel="noopener" href="<?= htmlspecialchars($w['url_gmaps']) ?>">Lihat lokasi di Google Maps</a><?php endif; ?><a class="btn btn-primary" target="_blank" rel="noopener" href="<?= htmlspecialchars(googleMapsDirectionsUrl($w)) ?>">Rute ke destinasi</a></div></section>
       <section class="detail-map-card"><div class="section-heading"><div><span class="eyebrow">Lokasi & rekomendasi</span><h2>Peta wisata & rute toko</h2></div></div><?php if(!$hasCoordinates): ?><p class="map-fallback-note">Peta menampilkan titik wisata dari Google Maps. Rute ke toko akan ditampilkan setelah Anda memilih Rute. Rekomendasi toko memakai area <?= htmlspecialchars($w['kecamatan']?:$w['kabupaten_kota']) ?> karena koordinat wisata belum tersedia.</p><?php endif; ?><div id="detailMap" data-wisata='<?= htmlspecialchars(json_encode($w,JSON_UNESCAPED_UNICODE),ENT_QUOTES) ?>'><iframe class="google-map-frame" title="Lokasi <?= htmlspecialchars($w['nama_wisata']) ?>" src="<?= htmlspecialchars(googleMapsEmbedUrl($w)) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div></section>
-      <section><div class="radius-controls"><label>Radius: <select id="radiusSelect" aria-describedby="radiusHelp" <?= $hasCoordinates?'':'disabled' ?>><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km (maks.)</option></select><?php if(!$hasCoordinates): ?><small id="radiusHelp" class="radius-help">Koordinat wisata belum tersedia atau belum terverifikasi; toko berdasarkan area ditampilkan tanpa jarak/radius akurat.</small><?php else: ?><small id="radiusHelp" class="radius-help">Radius maksimal 10 km. Toko di luar radius tidak ditampilkan.</small><?php endif; ?></label><label>Jenis toko: <select id="storeCategory"><option value="">Semua jenis</option><?php foreach($storeCategories as$category): ?><option value="<?= htmlspecialchars($category) ?>"><?= htmlspecialchars($category) ?></option><?php endforeach; ?></select></label></div><div class="store-list" id="storeList"><?php foreach($nearest as$s): ?><article class="store-card compact"><div class="store-icon"><?= mb_substr($s['nama_toko'],0,1,'UTF-8') ?></div><div><h3><?= htmlspecialchars($s['nama_toko']) ?></h3><p class="store-category"><?= htmlspecialchars($s['kategori']?:$s['tipe_toko']) ?></p><p><?= htmlspecialchars($s['alamat']) ?></p><div class="store-meta"><?php if($s['rating']!==null): ?><span>★ <?= number_format((float)$s['rating'],1) ?></span><?php else: ?><span>Belum dinilai</span><?php endif; ?><strong><?= htmlspecialchars($s['jarak_label']??'') ?></strong></div></div><a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="<?= htmlspecialchars(googleMapsDirectionsEmbedUrl($w,$s)) ?>" href="<?= htmlspecialchars(googleMapsStoreDirectionsUrl($w,$s)) ?>">Rute</a></article><?php endforeach;?><?php if(!$nearest): ?><p class="empty-state">Belum ada toko dalam radius atau area yang dipilih.</p><?php endif; ?></div></section>
+      <section>
+        <div class="radius-controls">
+          <label>Radius: <select id="radiusSelect" aria-describedby="radiusHelp" <?= $hasCoordinates ? '' : 'disabled' ?>><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km (maks.)</option></select>
+            <?php if (!$hasCoordinates): ?><small id="radiusHelp" class="radius-help">Koordinat wisata belum tersedia atau belum terverifikasi; toko berdasarkan area ditampilkan tanpa jarak/radius akurat.</small><?php else: ?><small id="radiusHelp" class="radius-help">Radius maksimal 10 km. Toko di luar radius tidak ditampilkan.</small><?php endif; ?>
+          </label>
+          <label>Jenis toko: <select id="storeCategory"><option value="">Semua jenis</option><?php foreach ($storeCategories as $category): ?><option value="<?= htmlspecialchars($category) ?>"><?= htmlspecialchars($category) ?></option><?php endforeach; ?></select></label>
+        </div>
+        <div class="store-list" id="storeList">
+          <?php foreach ($nearest as $s):
+            $websiteUrl = trim((string) ($s['website'] ?? ''));
+            $websiteScheme = strtolower((string) parse_url($websiteUrl, PHP_URL_SCHEME));
+            $websiteHost = filter_var($websiteUrl, FILTER_VALIDATE_URL) !== false
+                && in_array($websiteScheme, ['http', 'https'], true)
+                ? parse_url($websiteUrl, PHP_URL_HOST)
+                : '';
+            $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
+          ?>
+            <article class="store-card compact">
+              <div class="store-icon"><?= mb_substr($s['nama_toko'], 0, 1, 'UTF-8') ?></div>
+              <div>
+                <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
+                <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
+                <p><?= htmlspecialchars($s['alamat']) ?></p>
+                <?php if ($websiteHost): ?><p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p><?php endif; ?>
+                <div class="store-meta">
+                  <?php if ($s['rating'] !== null): ?><span>★ <?= number_format((float) $s['rating'], 1) ?></span><?php else: ?><span>Belum dinilai</span><?php endif; ?>
+                  <span><?= (int) ($s['jumlah_ulasan'] ?? 0) > 0 ? (int) $s['jumlah_ulasan'] . ' ulasan' : 'Belum ada ulasan' ?></span>
+                  <strong><?= htmlspecialchars($s['jarak_label'] ?? '') ?></strong>
+                </div>
+              </div>
+              <a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="<?= htmlspecialchars(googleMapsDirectionsEmbedUrl($w, $s)) ?>" href="<?= htmlspecialchars(googleMapsStoreDirectionsUrl($w, $s)) ?>">Rute</a>
+            </article>
+          <?php endforeach; ?>
+          <?php if (!$nearest): ?><p class="empty-state">Belum ada toko dalam radius atau area yang dipilih.</p><?php endif; ?>
+        </div>
+      </section>
     </div>
   </div>
 </main>

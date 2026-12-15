@@ -13,7 +13,12 @@ $old = [
     'kategori' => '',
     'wilayah' => '',
     'alamat' => '',
+    'jam_operasional' => '',
+    'harga_tiket' => '',
     'telepon' => '',
+    'website_url' => '',
+    'rating' => '',
+    'jumlah_ulasan' => '',
     'lintang' => '',
     'bujur' => '',
     'url_gmaps' => '',
@@ -41,7 +46,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kategori = $old['kategori'];
         $wilayah = $old['wilayah'];
         $alamat = $old['alamat'];
+        $operatingHours = $old['jam_operasional'];
+        $ticketPrice = $old['harga_tiket'];
         $telepon = $old['telepon'];
+        $websiteUrl = $old['website_url'];
+        $ratingValue = null;
+        $reviewCountValue = null;
         $mapUrl = $old['url_gmaps'];
         $latitudeRaw = $old['lintang'];
         $longitudeRaw = $old['bujur'];
@@ -52,7 +62,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (mb_strlen($kategori) > $categoryLimit) $errors[] = "Kategori maksimal $categoryLimit karakter.";
         if ($wilayah === '' || mb_strlen($wilayah) > 120) $errors[] = 'Kabupaten/kota wajib diisi dan maksimal 120 karakter.';
         if ($alamat === '') $errors[] = 'Alamat wajib diisi.';
+        if ($jenis === 'wisata' && mb_strlen($operatingHours) > 150) $errors[] = 'Jam operasional maksimal 150 karakter.';
+        if ($jenis === 'wisata' && mb_strlen($ticketPrice) > 150) $errors[] = 'Informasi harga tiket maksimal 150 karakter.';
         if (mb_strlen($telepon) > 50) $errors[] = 'Nomor telepon maksimal 50 karakter.';
+        if ($jenis === 'toko' && $websiteUrl !== '') {
+            $websiteScheme = strtolower((string) parse_url($websiteUrl, PHP_URL_SCHEME));
+            if (strlen($websiteUrl) > 2048 || filter_var($websiteUrl, FILTER_VALIDATE_URL) === false
+                || !in_array($websiteScheme, ['http', 'https'], true)) {
+                $errors[] = 'Website toko harus berupa URL HTTP atau HTTPS yang valid.';
+            }
+        }
+        if ($jenis === 'toko' && $old['rating'] !== '') {
+            $ratingValue = filter_var($old['rating'], FILTER_VALIDATE_FLOAT);
+            if ($ratingValue === false || $ratingValue < 0 || $ratingValue > 5
+                || !preg_match('/^\d+(?:\.\d{1,2})?$/', $old['rating'])) {
+                $errors[] = 'Rating harus berupa angka 0 sampai 5 dengan maksimal 2 angka desimal.';
+            }
+        }
+        if ($jenis === 'toko' && $old['jumlah_ulasan'] !== '') {
+            $reviewCountValue = filter_var($old['jumlah_ulasan'], FILTER_VALIDATE_INT);
+            if ($reviewCountValue === false || $reviewCountValue < 0 || $reviewCountValue > 2147483647) {
+                $errors[] = 'Jumlah ulasan harus berupa bilangan bulat positif atau nol.';
+            }
+        }
 
         if ($mapUrl !== '') {
             $parts = parse_url($mapUrl);
@@ -97,8 +129,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     if ($jenis === 'wisata') {
                         $insert = db()->prepare(
-                            "INSERT INTO wisata (sumber_data,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,lintang,bujur,link_gmaps,url_gmaps)
-                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO wisata (sumber_data,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,jam_operasional,lintang,bujur,link_gmaps,url_gmaps,harga_tiket)
+                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
                             $nama,
@@ -106,15 +138,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $kategori ?: null,
                             $wilayah,
                             $alamat,
+                            $operatingHours !== '' ? $operatingHours : null,
                             $latitude,
                             $longitude,
                             $mapUrl !== '' && strlen($mapUrl) <= 255 ? $mapUrl : null,
                             $mapUrl ?: null,
+                            $ticketPrice !== '' ? $ticketPrice : null,
                         ]);
                     } else {
                         $insert = db()->prepare(
-                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,link_gmaps)
-                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,link_gmaps)
+                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
                             'Kiriman pengguna',
@@ -122,12 +156,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $kategori ?: null,
                             $kategori ?: null,
                             $telepon ?: null,
+                            $websiteUrl ?: null,
                             $alamat,
                             $wilayah,
                             'Nusa Tenggara Barat',
                             'Indonesia',
                             $latitude,
                             $longitude,
+                            $ratingValue,
+                            $reviewCountValue,
                             $mapUrl ?: null,
                         ]);
                     }
@@ -184,8 +221,25 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     <label>Alamat <span aria-hidden="true">*</span>
       <textarea name="alamat" rows="3" required><?= $escape($old['alamat']) ?></textarea>
     </label>
+    <label data-wisata-only>Jam operasional (opsional)
+      <input name="jam_operasional" maxlength="150" value="<?= $escape($old['jam_operasional']) ?>" placeholder="Contoh: Setiap hari, 08.00-17.00">
+    </label>
+    <label data-wisata-only>Harga tiket (opsional)
+      <input name="harga_tiket" maxlength="150" value="<?= $escape($old['harga_tiket']) ?>" placeholder="Contoh: Rp 10.000 atau Gratis">
+    </label>
     <label data-store-only>Telepon (khusus toko/UMKM)
       <input name="telepon" maxlength="50" value="<?= $escape($old['telepon']) ?>" inputmode="tel">
+    </label>
+    <label data-store-only>Website toko (opsional)
+      <input name="website_url" type="url" maxlength="2048" value="<?= $escape($old['website_url']) ?>" placeholder="https://contoh.com">
+    </label>
+    <label data-store-only>Rating (0-5, opsional)
+      <input name="rating" type="number" min="0" max="5" step="0.01" value="<?= $escape($old['rating']) ?>" placeholder="Contoh: 4.5">
+      <small>Gunakan rating yang tertera; biarkan kosong jika belum diketahui.</small>
+    </label>
+    <label data-store-only>Jumlah ulasan (opsional)
+      <input name="jumlah_ulasan" type="number" min="0" max="2147483647" step="1" value="<?= $escape($old['jumlah_ulasan']) ?>" placeholder="Contoh: 120">
+      <small>Biarkan kosong jika jumlahnya belum diketahui.</small>
     </label>
     <div class="coordinate-fields">
       <label>Lintang <span aria-hidden="true">*</span>

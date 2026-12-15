@@ -11,7 +11,7 @@ $popular = db()->query("SELECT * FROM wisata ORDER BY no_urut IS NULL ASC,no_uru
 $kabupatens = db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori = db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
 $mapItems = db()->query("SELECT id,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,kecamatan,alamat_lengkap,daya_tarik,lintang,bujur FROM wisata WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut,id")->fetchAll();
-$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
+$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
 $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
 ?>
 <main>
