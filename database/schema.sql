@@ -1,0 +1,61 @@
+CREATE DATABASE IF NOT EXISTS lombok_wisata CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE lombok_wisata;
+
+DROP TABLE IF EXISTS toko;
+DROP TABLE IF EXISTS wisata;
+
+CREATE TABLE wisata (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  no_urut INT NULL,
+  nama_wisata VARCHAR(255) NOT NULL,
+  kategori VARCHAR(100) NULL,
+  kelompok_kategori VARCHAR(100) NULL,
+  desa_kelurahan VARCHAR(120) NULL,
+  kecamatan VARCHAR(120) NULL,
+  kabupaten_kota VARCHAR(120) NULL,
+  alamat_lengkap TEXT NULL,
+  jam_operasional VARCHAR(150) NULL,
+  daya_tarik TEXT NULL,
+  lintang DECIMAL(10,7) NULL,
+  bujur DECIMAL(10,7) NULL,
+  link_gmaps VARCHAR(255) NULL,
+  url_gmaps TEXT NULL,
+  harga_tiket VARCHAR(150) NULL,
+  gambar_url TEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_wisata_coords (lintang, bujur),
+  INDEX idx_wisata_kab (kabupaten_kota),
+  INDEX idx_wisata_kat (kategori)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE toko (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  query_pencarian VARCHAR(255) NULL,
+  nama_toko VARCHAR(255) NOT NULL,
+  subtypes VARCHAR(255) NULL,
+  kategori VARCHAR(120) NULL,
+  tipe_toko VARCHAR(120) NULL,
+  telepon VARCHAR(50) NULL,
+  website TEXT NULL,
+  alamat TEXT NULL,
+  jalan VARCHAR(255) NULL,
+  kota_kabupaten VARCHAR(120) NULL,
+  kecamatan_area VARCHAR(150) NULL,
+  provinsi VARCHAR(120) NULL,
+  kode_pos VARCHAR(20) NULL,
+  negara VARCHAR(100) NULL,
+  lintang DECIMAL(10,7) NOT NULL,
+  bujur DECIMAL(10,7) NOT NULL,
+  rating DECIMAL(3,2) NULL,
+  jumlah_ulasan INT NULL,
+  status_bisnis VARCHAR(50) NULL,
+  jam_buka TEXT NULL,
+  deskripsi TEXT NULL,
+  foto_url TEXT NULL,
+  link_gmaps TEXT NULL,
+  place_id VARCHAR(150) NULL,
+  raw_json LONGTEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_toko_coords (lintang, bujur),
+  INDEX idx_toko_kat (kategori)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
