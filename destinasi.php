@@ -5,17 +5,17 @@ include 'includes/header.php';
 $q = trim((string)($_GET['q'] ?? ''));
 $kab = trim((string)($_GET['kabupaten'] ?? ''));
 $kat = trim((string)($_GET['kategori'] ?? ''));
-$page = max(1, (int)($_GET['page'] ?? 1)); $perPage = 12; $offset = ($page - 1)*$perPage;
+$requestedPage = max(1, (int)($_GET['page'] ?? 1)); $perPage = 12;
 $where=[];$params=[];
 if($q){$where[]='(nama_wisata LIKE ? OR alamat_lengkap LIKE ? OR daya_tarik LIKE ?)';$params[]="%$q%";$params[]="%$q%";$params[]="%$q%";}
 if($kab){$where[]='kabupaten_kota LIKE ?';$params[]="%$kab%";}
 if($kat){$where[]='(kategori LIKE ? OR kelompok_kategori LIKE ?)';$params[]="%$kat%";$params[]="%$kat%";}
 $whereSql=$where?' WHERE '.implode(' AND ', $where):'';
 $count=db()->prepare("SELECT COUNT(*) FROM wisata".$whereSql);$count->execute($params);$total=(int)$count->fetchColumn();
-$stmt=db()->prepare("SELECT * FROM wisata".$whereSql." ORDER BY no_urut ASC LIMIT $perPage OFFSET $offset");$stmt->execute($params);$items=$stmt->fetchAll();
+$pages=max(1,(int)ceil($total/$perPage));$page=min($requestedPage,$pages);$offset=($page-1)*$perPage;
+$stmt=db()->prepare("SELECT * FROM wisata".$whereSql." ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT $perPage OFFSET $offset");$stmt->execute($params);$items=$stmt->fetchAll();
 $kabupatens=db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
-$pages=ceil($total/$perPage);
 ?>
 <main class="inner-main">
   <section class="page-hero"><span class="eyebrow">Direktori lengkap</span><h1>Temukan Destinasi</h1></section>
@@ -28,9 +28,19 @@ $pages=ceil($total/$perPage);
   <p class="result-count"><?= $total ?> destinasi ditemukan</p>
   <div class="card-grid">
     <?php foreach($items as$w): ?>
-      <article class="destination-card"><a class="card-image" href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><img src="<?= htmlspecialchars($w['gambar_url']) ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>"><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span></a><div class="card-body"><p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p><h3><a href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3></div></article>
+      <article class="destination-card"><a class="card-image" href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><img src="<?= htmlspecialchars($w['gambar_url'] ?: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>"><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span></a><div class="card-body"><p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p><h3><a href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3></div></article>
     <?php endforeach;?>
   </div>
-  <?php if($pages>1): ?><nav class="pagination"><?php for($i=1;$i<=min($pages,10);$i++): ?><a class="<?= $i==$page?'active':'' ?>" href="?<?= http_build_query(['q'=>$q,'kabupaten'=>$kab,'kategori'=>$kat,'page'=>$i]) ?>"><?= $i ?></a><?php endfor;?></nav><?php endif;?>
+  <?php if($pages>1):
+    $start=max(1,min($page-2,$pages-4));$end=min($pages,$start+4);
+  ?>
+    <nav class="pagination" aria-label="Navigasi halaman destinasi">
+      <?php if($page>1): ?><a href="?<?= http_build_query(['q'=>$q,'kabupaten'=>$kab,'kategori'=>$kat,'page'=>$page-1]) ?>" aria-label="Halaman sebelumnya">&laquo;</a><?php endif;?>
+      <?php if($start>1): ?><a href="?<?= http_build_query(['q'=>$q,'kabupaten'=>$kab,'kategori'=>$kat,'page'=>1]) ?>">1</a><?php if($start>2): ?><span class="pagination-ellipsis">...</span><?php endif;?><?php endif;?>
+      <?php for($i=$start;$i<=$end;$i++): ?><a class="<?= $i==$page?'active':'' ?>" href="?<?= http_build_query(['q'=>$q,'kabupaten'=>$kab,'kategori'=>$kat,'page'=>$i]) ?>" <?= $i==$page?'aria-current="page"':'' ?>><?= $i ?></a><?php endfor;?>
+      <?php if($end<$pages): ?><?php if($end<$pages-1): ?><span class="pagination-ellipsis">...</span><?php endif;?><a href="?<?= http_build_query(['q'=>$q,'kabupaten'=>$kab,'kategori'=>$kat,'page'=>$pages]) ?>"><?= $pages ?></a><?php endif;?>
+      <?php if($page<$pages): ?><a href="?<?= http_build_query(['q'=>$q,'kabupaten'=>$kab,'kategori'=>$kat,'page'=>$page+1]) ?>" aria-label="Halaman berikutnya">&raquo;</a><?php endif;?>
+    </nav>
+  <?php endif;?>
 </main>
 <?php include 'includes/footer.php'; ?>

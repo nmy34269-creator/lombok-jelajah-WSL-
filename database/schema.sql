@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS wisata;
 
 CREATE TABLE wisata (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  sumber_data VARCHAR(20) NOT NULL DEFAULT 'excel',
   no_urut INT NULL,
   nama_wisata VARCHAR(255) NOT NULL,
   kategori VARCHAR(100) NULL,
@@ -30,6 +31,7 @@ CREATE TABLE wisata (
 
 CREATE TABLE toko (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  sumber_data VARCHAR(20) NOT NULL DEFAULT 'excel',
   query_pencarian VARCHAR(255) NULL,
   nama_toko VARCHAR(255) NOT NULL,
   subtypes VARCHAR(255) NULL,

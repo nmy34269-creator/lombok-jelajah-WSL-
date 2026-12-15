@@ -19,10 +19,11 @@ $pageTitle = $pageTitle ?? 'Lombok Jelajah';
     <a class="brand" href="index.php" aria-label="Beranda Lombok Jelajah">
       <span class="brand-mark">LJ</span><span>Lombok <strong>Jelajah</strong></span>
     </a>
-    <button class="nav-toggle" type="button" aria-label="Buka menu"><span></span><span></span><span></span></button>
+    <button class="nav-toggle" type="button" aria-label="Buka menu" aria-expanded="false"><span></span><span></span><span></span></button>
     <nav class="main-nav" aria-label="Navigasi utama">
       <a href="index.php">Beranda</a>
       <a href="destinasi.php">Destinasi</a>
       <a href="toko.php">Toko & UMKM</a>
+      <a href="tambah-data.php">Tambah Data</a>
     </nav>
   </header>
