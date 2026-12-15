@@ -89,13 +89,13 @@ $root = dirname(__DIR__);
 $result = ['wisata' => 0, 'toko' => 0, 'errors' => []];
 
 try {
-    $pdo->exec('TRUNCATE TABLE wisata');
+    $pdo->exec("DELETE FROM wisata WHERE sumber_data <> 'pengguna'");
     $wisataRows = (new SimpleXlsxReader($root . '/tempat_wisata_lombok.xlsx'))->rows();
     $wisataMap = columnLetterMap($wisataRows[0] ?? []);
-    $wisataInsert = $pdo->prepare('INSERT INTO wisata
-      (no_urut,nama_wisata,kategori,kelompok_kategori,desa_kelurahan,kecamatan,kabupaten_kota,
+    $wisataInsert = $pdo->prepare("INSERT INTO wisata
+      (sumber_data,no_urut,nama_wisata,kategori,kelompok_kategori,desa_kelurahan,kecamatan,kabupaten_kota,
        alamat_lengkap,jam_operasional,daya_tarik,lintang,bujur,link_gmaps,url_gmaps,harga_tiket,gambar_url)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      VALUES ('excel',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     foreach (array_slice($wisataRows, 1) as $row) {
         $nama = byName($row, $wisataMap, ['Nama Destinasi Wisata']);
         if (!$nama) continue;
@@ -124,14 +124,14 @@ try {
         $result['wisata']++;
     }
 
-    $pdo->exec('TRUNCATE TABLE toko');
+    $pdo->exec("DELETE FROM toko WHERE sumber_data <> 'pengguna'");
     $tokoRows = (new SimpleXlsxReader($root . '/data_toko_dilombok.xlsx'))->rows();
     $tokoMap = columnLetterMap($tokoRows[0] ?? []);
-    $tokoInsert = $pdo->prepare('INSERT INTO toko
-      (query_pencarian,nama_toko,subtypes,kategori,tipe_toko,telepon,website,alamat,jalan,
+    $tokoInsert = $pdo->prepare("INSERT INTO toko
+      (sumber_data,query_pencarian,nama_toko,subtypes,kategori,tipe_toko,telepon,website,alamat,jalan,
        kota_kabupaten,kecamatan_area,provinsi,kode_pos,negara,lintang,bujur,rating,jumlah_ulasan,
        status_bisnis,jam_buka,deskripsi,foto_url,link_gmaps,place_id,raw_json)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      VALUES ('excel',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     foreach (array_slice($tokoRows, 1) as $row) {
         $headerNames = $tokoRows[0];
         $raw = [];

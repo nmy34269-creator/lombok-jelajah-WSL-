@@ -7,6 +7,15 @@ require_once __DIR__ . '/../includes/haversine.php';
 $lat = filter_input(INPUT_GET, 'lat', FILTER_VALIDATE_FLOAT);
 $lon = filter_input(INPUT_GET, 'lng', FILTER_VALIDATE_FLOAT);
 $radiusRaw = filter_input(INPUT_GET, 'radius', FILTER_VALIDATE_FLOAT);
+$radius = 10.0;
+if ($radiusRaw !== null) {
+    if ($radiusRaw === false || $radiusRaw <= 0 || $radiusRaw > 10) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Radius harus lebih dari 0 dan maksimal 10 km']);
+        exit;
+    }
+    $radius = (float) $radiusRaw;
+}
 $category = trim((string) ($_GET['kategori'] ?? ''));
 $district = trim((string) ($_GET['kecamatan'] ?? ''));
 $county = trim((string) ($_GET['kabupaten'] ?? ''));
@@ -40,12 +49,5 @@ if ($lat === false || $lon === false || $lat === null || $lon === null) {
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
-$radius = $radiusRaw && $radiusRaw > 0 ? (float) $radiusRaw : null;
 $nearest = nearestStores((float)$lat, (float)$lon, $storeRows, $radius, 5);
-$allStores = nearestStores((float)$lat, (float)$lon, $storeRows, null, 5);
-$inRadius = $radius === null ? $allStores : array_values(array_filter(
-    $allStores,
-    fn($store) => $store['jarak_km'] <= $radius
-));
-$fallback = $radius !== null && count($inRadius) === 0;
-echo json_encode(['count' => count($nearest), 'fallback' => $fallback, 'results' => $nearest], JSON_UNESCAPED_UNICODE);
+echo json_encode(['count' => count($nearest), 'fallback' => false, 'results' => $nearest], JSON_UNESCAPED_UNICODE);

@@ -1,13 +1,18 @@
 <?php
 require_once 'includes/db.php';
 require_once 'includes/haversine.php';
+session_start();
+$submissionNotice = (string) ($_SESSION['submission_success'] ?? '');
+unset($_SESSION['submission_success']);
 $pageTitle = 'Beranda';
 include 'includes/header.php';
 
-$popular = db()->query("SELECT * FROM wisata ORDER BY no_urut ASC LIMIT 8")->fetchAll();
+$popular = db()->query("SELECT * FROM wisata ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT 8")->fetchAll();
 $kabupatens = db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori = db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
-$mapItems = db()->query("SELECT * FROM wisata WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut LIMIT 100")->fetchAll();
+$mapItems = db()->query("SELECT id,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,kecamatan,alamat_lengkap,daya_tarik,lintang,bujur FROM wisata WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut,id")->fetchAll();
+$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
+$tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
 ?>
 <main>
   <section class="hero">
@@ -62,12 +67,22 @@ $mapItems = db()->query("SELECT * FROM wisata WHERE lintang IS NOT NULL AND buju
     </div>
   </section>
 
-  <section class="section map-section">
+  <section class="section map-section" id="map-section">
     <div class="section-heading"><div><span class="eyebrow">Lihat dari atas</span><h2>Eksplorasi Peta Lombok</h2></div></div>
+    <?php if ($submissionNotice !== ''): ?><p class="submission-message success" role="status"><?= htmlspecialchars($submissionNotice, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
     <div class="split-map">
-      <div id="homeMap" data-wisata='<?= htmlspecialchars(json_encode($mapItems, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'></div>
-      <aside id="mapPanel" class="map-panel"><span class="eyebrow">Pilih destinasi</span><h3>Eksplorasi titik di peta</h3><p>Klik pin wisata untuk melihat ringkasan dan toko terdekat.</p></aside>
+      <div class="home-map-wrap">
+        <div class="map-layer-controls" role="group" aria-label="Pilih lokasi yang ditampilkan">
+          <label><input id="showWisataLayer" type="checkbox" checked> Wisata (<?= count($mapItems) ?>)</label>
+          <label><input id="showTokoLayer" type="checkbox"> Toko & UMKM (<?= count($mapStores) ?>)</label>
+        </div>
+        <div id="homeMap"
+          data-wisata='<?= htmlspecialchars(json_encode($mapItems, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>'
+          data-toko='<?= htmlspecialchars(json_encode($mapStores, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>'></div>
+      </div>
+      <aside id="mapPanel" class="map-panel"><span class="eyebrow">Pilih lokasi</span><h3>Eksplorasi titik di peta</h3><p>Klik pin wisata untuk melihat ringkasan dan toko terdekat, atau aktifkan layer toko untuk melihat titik yang tersimpan di database.</p></aside>
     </div>
+    <p class="map-data-note">Peta memakai koordinat dari database: <?= count($mapItems) ?> dari <?= $tourismTotal ?> lokasi wisata memiliki koordinat. Lokasi tanpa koordinat tidak diberi pin perkiraan.</p>
   </section>
 </main>
 <?php include 'includes/footer.php'; ?>

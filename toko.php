@@ -13,7 +13,32 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
   <form class="filter-bar"><input name="q" value="<?= htmlspecialchars($q) ?>" placeholder="Cari nama toko, kategori, atau alamat"><button class="btn btn-primary">Cari</button></form>
   <p class="result-count"><?= $total ?> toko ditemukan</p>
   <div class="store-grid">
-    <?php foreach($items as$s): ?><article class="store-card"><div class="store-icon"><?= mb_substr($s['nama_toko'],0,1,'UTF-8') ?></div><div><h3><?= htmlspecialchars($s['nama_toko']) ?></h3><p class="store-category"><?= htmlspecialchars($s['kategori']?:$s['tipe_toko']) ?></p><p><?= htmlspecialchars($s['alamat']) ?></p><div class="store-meta"><span>★ <?= number_format((float)$s['rating'],1) ?></span><span><?= (int)$s['jumlah_ulasan'] ?> ulasan</span></div></div><a class="btn btn-outline" target="_blank" href="<?= htmlspecialchars($s['link_gmaps']?:'https://www.google.com/maps/search/?api=1&query='.urlencode($s['nama_toko'].' Lombok')) ?>">Petunjuk arah</a></article><?php endforeach;?>
+    <?php foreach ($items as $s):
+      $websiteUrl = trim((string) ($s['website'] ?? ''));
+      $websiteScheme = strtolower((string) parse_url($websiteUrl, PHP_URL_SCHEME));
+      $websiteHost = filter_var($websiteUrl, FILTER_VALIDATE_URL) !== false
+          && in_array($websiteScheme, ['http', 'https'], true)
+          ? parse_url($websiteUrl, PHP_URL_HOST)
+          : '';
+      $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
+    ?>
+      <article class="store-card">
+        <div class="store-icon"><?= mb_substr($s['nama_toko'], 0, 1, 'UTF-8') ?></div>
+        <div>
+          <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
+          <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
+          <p><?= htmlspecialchars($s['alamat']) ?></p>
+          <?php if ($websiteHost): ?>
+            <p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p>
+          <?php endif; ?>
+          <div class="store-meta">
+            <?php if ($s['rating'] !== null): ?><span>★ <?= number_format((float) $s['rating'], 1) ?></span><?php else: ?><span>Belum dinilai</span><?php endif; ?>
+            <span><?= (int) $s['jumlah_ulasan'] > 0 ? (int) $s['jumlah_ulasan'] . ' ulasan' : 'Belum ada ulasan' ?></span>
+          </div>
+        </div>
+        <a class="btn btn-outline" target="_blank" rel="noopener" href="<?= htmlspecialchars($s['link_gmaps'] ?: 'https://www.google.com/maps/search/?api=1&query=' . urlencode($s['nama_toko'] . ' Lombok')) ?>">Petunjuk arah</a>
+      </article>
+    <?php endforeach; ?>
   </div>
   <?php if($pages>1):
     $start=max(1,min($page-2,$pages-4));$end=min($pages,$start+4);
