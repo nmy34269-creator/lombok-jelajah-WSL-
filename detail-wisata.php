@@ -1,0 +1,26 @@
+<?php
+require_once 'includes/db.php';
+require_once 'includes/haversine.php';
+$id=(int)($_GET['id']??0);
+$stmt=db()->prepare('SELECT * FROM wisata WHERE id=?');$stmt->execute([$id]);$w=$stmt->fetch();
+if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
+$pageTitle=$w['nama_wisata'];include 'includes/header.php';
+$storeCategories=db()->query("SELECT DISTINCT tipe_toko FROM toko WHERE tipe_toko IS NOT NULL AND tipe_toko<>'' ORDER BY tipe_toko")->fetchAll(PDO::FETCH_COLUMN);
+$stores=[];$nearest=[];
+if($w['lintang']&&$w['bujur']){$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=nearestStores((float)$w['lintang'],(float)$w['bujur'],$stores,null,5);}
+else{$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=storesByArea($stores,(string)$w['kecamatan'],(string)$w['kabupaten_kota'],5);foreach($nearest as &$store)$store['jarak_label']='Kecamatan '.($w['kecamatan']?:$w['kabupaten_kota']);unset($store);}
+$hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
+?>
+<main class="detail-main">
+  <section class="detail-hero" style="background-image:linear-gradient(90deg,rgba(18,39,30,.82),rgba(18,39,30,.15)),url('<?= htmlspecialchars($w['gambar_url']) ?>')">
+    <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p></div>
+  </section>
+  <div class="detail-layout">
+    <div class="detail-content">
+      <section class="info-card"><span class="eyebrow">Tentang destinasi</span><h2>Rasakan pengalaman Lombok</h2><p><?= nl2br(htmlspecialchars($w['daya_tarik']?:'Nikmati keindahan alam dan pengalaman lokal di destinasi ini.')) ?></p><dl><div><dt>Alamat</dt><dd><?= htmlspecialchars($w['alamat_lengkap']?:'-') ?></dd></div><div><dt>Jam operasional</dt><dd><?= htmlspecialchars($w['jam_operasional']?:'-') ?></dd></div><div><dt>Harga tiket</dt><dd><?= htmlspecialchars($w['harga_tiket']?:'Informasi belum tersedia') ?></dd></div></dl><?php if($w['url_gmaps']): ?><a class="btn btn-primary" target="_blank" href="<?= htmlspecialchars($w['url_gmaps']) ?>">Buka di Google Maps</a><?php endif;?></section>
+      <section class="detail-map-card"><div class="section-heading"><div><span class="eyebrow">Lokasi & rekomendasi</span><h2>Toko terdekat</h2></div></div><?php if(!$hasCoordinates): ?><p class="map-fallback-note">Koordinat destinasi belum tersedia, jadi jarak dan radius tidak bisa dihitung. Berikut toko yang tercatat di sekitar <?= htmlspecialchars($w['kecamatan']?:$w['kabupaten_kota']) ?>. Gunakan Google Maps untuk navigasi ke destinasi.</p><?php endif; ?><div id="detailMap" data-wisata='<?= htmlspecialchars(json_encode($w,JSON_UNESCAPED_UNICODE),ENT_QUOTES) ?>' data-stores='<?= htmlspecialchars(json_encode($nearest,JSON_UNESCAPED_UNICODE),ENT_QUOTES) ?>'></div></section>
+      <section><div class="radius-controls"><?php if($hasCoordinates): ?><label>Radius: <select id="radiusSelect"><option value="">Semua jarak</option><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="10">10 km</option></select></label><?php endif; ?><label>Jenis toko: <select id="storeCategory"><option value="">Semua jenis</option><?php foreach($storeCategories as$category): ?><option value="<?= htmlspecialchars($category) ?>"><?= htmlspecialchars($category) ?></option><?php endforeach; ?></select></label></div><div class="store-list" id="storeList"><?php foreach($nearest as$s): ?><article class="store-card compact"><div class="store-icon"><?= mb_substr($s['nama_toko'],0,1,'UTF-8') ?></div><div><h3><?= htmlspecialchars($s['nama_toko']) ?></h3><p class="store-category"><?= htmlspecialchars($s['kategori']?:$s['tipe_toko']) ?></p><p><?= htmlspecialchars($s['alamat']) ?></p><div class="store-meta"><span>★ <?= number_format((float)$s['rating'],1) ?></span><strong><?= htmlspecialchars($s['jarak_label']??'') ?></strong></div></div><a class="btn btn-outline" target="_blank" href="<?= htmlspecialchars($s['link_gmaps']?:'https://www.google.com/maps/search/?api=1&query='.urlencode($s['nama_toko'].' Lombok')) ?>">Rute</a></article><?php endforeach;?><?php if(!$nearest): ?><p class="empty-state">Belum ada toko terdata di area ini. Silakan buka lokasi destinasi di Google Maps.</p><?php endif; ?></div></section>
+    </div>
+  </div>
+</main>
+<?php include 'includes/footer.php'; ?>
