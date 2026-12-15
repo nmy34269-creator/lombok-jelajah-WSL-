@@ -2,6 +2,7 @@
 require_once 'includes/db.php';
 require_once 'includes/haversine.php';
 require_once 'includes/maps.php';
+require_once 'includes/operating-hours.php';
 $id=(int)($_GET['id']??0);
 $stmt=db()->prepare('SELECT * FROM wisata WHERE id=?');$stmt->execute([$id]);$w=$stmt->fetch();
 if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
@@ -37,6 +38,7 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
                 ? parse_url($websiteUrl, PHP_URL_HOST)
                 : '';
             $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
+            $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
           ?>
             <article class="store-card compact">
               <div class="store-icon"><?= mb_substr($s['nama_toko'], 0, 1, 'UTF-8') ?></div>
@@ -44,6 +46,7 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
                 <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
                 <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
                 <p><?= htmlspecialchars($s['alamat']) ?></p>
+                <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                 <?php if ($websiteHost): ?><p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p><?php endif; ?>
                 <div class="store-meta">
                   <?php if ($s['rating'] !== null): ?><span>★ <?= number_format((float) $s['rating'], 1) ?></span><?php else: ?><span>Belum dinilai</span><?php endif; ?>

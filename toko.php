@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/db.php';
+require_once 'includes/operating-hours.php';
 $pageTitle='Toko & UMKM';
 include 'includes/header.php';
 $q=trim((string)($_GET['q']??''));$requestedPage=max(1,(int)($_GET['page']??1));$per=15;
@@ -21,6 +22,7 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
           ? parse_url($websiteUrl, PHP_URL_HOST)
           : '';
       $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
+      $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
     ?>
       <article class="store-card">
         <div class="store-icon"><?= mb_substr($s['nama_toko'], 0, 1, 'UTF-8') ?></div>
@@ -28,6 +30,7 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
           <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
           <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
           <p><?= htmlspecialchars($s['alamat']) ?></p>
+          <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
           <?php if ($websiteHost): ?>
             <p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p>
           <?php endif; ?>

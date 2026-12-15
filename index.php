@@ -1,6 +1,7 @@
 <?php
 require_once 'includes/db.php';
 require_once 'includes/haversine.php';
+require_once 'includes/operating-hours.php';
 session_start();
 $submissionNotice = (string) ($_SESSION['submission_success'] ?? '');
 unset($_SESSION['submission_success']);
@@ -11,7 +12,11 @@ $popular = db()->query("SELECT * FROM wisata ORDER BY no_urut IS NULL ASC,no_uru
 $kabupatens = db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori = db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
 $mapItems = db()->query("SELECT id,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,kecamatan,alamat_lengkap,daya_tarik,lintang,bujur FROM wisata WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut,id")->fetchAll();
-$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
+$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website,jam_buka FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
+foreach ($mapStores as &$store) {
+    $store['jam_buka_ringkas'] = formatStoreOperatingHours((string) ($store['jam_buka'] ?? ''));
+}
+unset($store);
 $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
 ?>
 <main>
@@ -33,8 +38,8 @@ $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
   </form>
 
   <section class="value-strip" aria-label="Keunggulan">
-    <article><span>01</span><div><strong>Destinasi Terkurasi</strong><small>Pilihan terbaik di Lombok</small></div></article>
-    <article><span>02</span><div><strong>Toko Terdekat Akurat</strong><small>Rekomendasi berbasis jarak</small></div></article>
+    <article><span>01</span><div><strong>Destinasi Wisata</strong><small>Pilihan terbaik di Lombok</small></div></article>
+    <article><span>02</span><div><strong>Toko Terdekat</strong><small>Rekomendasi berbasis jarak</small></div></article>
     <article><span>03</span><div><strong>Peta Interaktif</strong><small>Jelajahi langsung di peta</small></div></article>
     <article><span>04</span><div><strong>Dukung UMKM Lokal</strong><small>Temukan bisnis sekitar</small></div></article>
   </section>

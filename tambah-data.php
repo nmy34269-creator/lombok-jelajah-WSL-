@@ -14,6 +14,7 @@ $old = [
     'wilayah' => '',
     'alamat' => '',
     'jam_operasional' => '',
+    'jam_buka' => '',
     'harga_tiket' => '',
     'telepon' => '',
     'website_url' => '',
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $wilayah = $old['wilayah'];
         $alamat = $old['alamat'];
         $operatingHours = $old['jam_operasional'];
+        $storeOperatingHours = $old['jam_buka'];
         $ticketPrice = $old['harga_tiket'];
         $telepon = $old['telepon'];
         $websiteUrl = $old['website_url'];
@@ -63,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($wilayah === '' || mb_strlen($wilayah) > 120) $errors[] = 'Kabupaten/kota wajib diisi dan maksimal 120 karakter.';
         if ($alamat === '') $errors[] = 'Alamat wajib diisi.';
         if ($jenis === 'wisata' && mb_strlen($operatingHours) > 150) $errors[] = 'Jam operasional maksimal 150 karakter.';
+        if ($jenis === 'toko' && mb_strlen($storeOperatingHours) > 500) $errors[] = 'Jam operasional toko maksimal 500 karakter.';
         if ($jenis === 'wisata' && mb_strlen($ticketPrice) > 150) $errors[] = 'Informasi harga tiket maksimal 150 karakter.';
         if (mb_strlen($telepon) > 50) $errors[] = 'Nomor telepon maksimal 50 karakter.';
         if ($jenis === 'toko' && $websiteUrl !== '') {
@@ -147,8 +150,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ]);
                     } else {
                         $insert = db()->prepare(
-                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,link_gmaps)
-                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,jam_buka,link_gmaps)
+                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
                             'Kiriman pengguna',
@@ -165,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $longitude,
                             $ratingValue,
                             $reviewCountValue,
+                            $storeOperatingHours !== '' ? $storeOperatingHours : null,
                             $mapUrl ?: null,
                         ]);
                     }
@@ -226,6 +230,9 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     </label>
     <label data-wisata-only>Harga tiket (opsional)
       <input name="harga_tiket" maxlength="150" value="<?= $escape($old['harga_tiket']) ?>" placeholder="Contoh: Rp 10.000 atau Gratis">
+    </label>
+    <label data-store-only>Jam operasional toko (opsional)
+      <input name="jam_buka" maxlength="500" value="<?= $escape($old['jam_buka']) ?>" placeholder="Contoh: Senin-Jumat, 08.00-17.00">
     </label>
     <label data-store-only>Telepon (khusus toko/UMKM)
       <input name="telepon" maxlength="50" value="<?= $escape($old['telepon']) ?>" inputmode="tel">

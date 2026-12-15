@@ -3,6 +3,7 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/haversine.php';
+require_once __DIR__ . '/../includes/operating-hours.php';
 
 $lat = filter_input(INPUT_GET, 'lat', FILTER_VALIDATE_FLOAT);
 $lon = filter_input(INPUT_GET, 'lng', FILTER_VALIDATE_FLOAT);
@@ -27,6 +28,10 @@ if ($category !== '') {
 }
 $stores = db()->prepare($sql); $stores->execute($params);
 $storeRows = $stores->fetchAll();
+foreach ($storeRows as &$store) {
+    $store['jam_buka_ringkas'] = formatStoreOperatingHours((string) ($store['jam_buka'] ?? ''));
+}
+unset($store);
 if ($lat === false || $lon === false || $lat === null || $lon === null) {
     if ($district === '' && $county === '') {
         http_response_code(400);
