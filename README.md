@@ -36,7 +36,7 @@ Jangan jalankan migrasi ini pada database yang kolom `sumber_data`-nya sudah ter
 ## Struktur fitur
 - `index.php`: beranda, pencarian, kategori, kartu populer, dan peta split view
 - `destinasi.php`: pencarian, filter, dan pagination
-- `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Radius toko dihitung hanya untuk wisata dengan koordinat tersedia.
+- `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Radius toko maksimal 10 km dan hanya dihitung untuk wisata dengan koordinat terverifikasi; lokasi tanpa koordinat tetap menampilkan rekomendasi area tanpa jarak numerik.
 - `toko.php`: direktori toko dan UMKM
 - `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman dengan koordinat valid langsung tampil di direktori dan peta
 - `api/toko-terdekat.php`: JSON rekomendasi toko dengan Haversine

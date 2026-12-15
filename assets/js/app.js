@@ -8,6 +8,13 @@ function escapeHtml(value){
   const div=document.createElement('div');div.textContent=value??'';return div.innerHTML;
 }
 
+document.querySelector('.detail-back')?.addEventListener('click',event=>{
+  if(document.referrer.startsWith(`${window.location.origin}/`)){
+    event.preventDefault();
+    window.history.back();
+  }
+});
+
 function storeRatingLabel(store){
   return store.rating===null||store.rating===undefined||store.rating===''?'Belum dinilai':`★ ${Number(store.rating).toFixed(1)}`;
 }
@@ -122,7 +129,7 @@ async function refreshStores(){
   const data=await res.json();
   const list=document.getElementById('storeList');
   if(list){
-    list.innerHTML=(data.results||[]).map(s=>`<article class="store-card compact"><div class="store-icon">${escapeHtml((s.nama_toko||'?').slice(0,1))}</div><div><h3>${escapeHtml(s.nama_toko)}</h3><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p><div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><strong>${escapeHtml(s.jarak_label||'')}</strong></div></div><a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></article>`).join('')||'<p>Toko tidak ditemukan di wilayah ini.</p>';
+    list.innerHTML=(data.results||[]).map(s=>`<article class="store-card compact"><div class="store-icon">${escapeHtml((s.nama_toko||'?').slice(0,1))}</div><div><h3>${escapeHtml(s.nama_toko)}</h3><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p><div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><strong>${escapeHtml(s.jarak_label||'')}</strong></div></div><a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></article>`).join('')||'<p>Tidak ada toko dalam radius atau area yang dipilih.</p>';
   }
 }
 

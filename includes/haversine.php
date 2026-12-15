@@ -24,9 +24,9 @@ function nearestStores(float $lat, float $lon, array $stores, ?float $radius = n
 {
     $results = [];
     foreach ($stores as $store) {
+        if (!isset($store['lintang'], $store['bujur']) || $store['lintang'] === '' || $store['bujur'] === '') continue;
         $storeLat = (float) $store['lintang'];
         $storeLon = (float) $store['bujur'];
-        if (!$storeLat || !$storeLon) continue;
         $distance = haversineKm($lat, $lon, $storeLat, $storeLon);
         $store['jarak_km'] = $distance;
         $store['jarak_label'] = formatDistance($distance);
@@ -37,7 +37,7 @@ function nearestStores(float $lat, float $lon, array $stores, ?float $radius = n
         $results,
         fn($store) => $store['jarak_km'] <= $radius
     ));
-    return array_slice($filtered ?: $results, 0, $limit);
+    return array_slice($filtered, 0, $limit);
 }
 
 function storesByArea(array $stores, string $district, string $county, int $limit = 5): array
