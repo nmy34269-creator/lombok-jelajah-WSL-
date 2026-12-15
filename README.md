@@ -30,7 +30,7 @@ Aplikasi direktori destinasi wisata dan rekomendasi toko/UMKM terdekat untuk Lom
 ## Struktur fitur
 - `index.php`: beranda, pencarian, kategori, kartu populer, dan peta split view
 - `destinasi.php`: pencarian, filter, dan pagination
-- `detail-wisata.php`: detail destinasi, peta, radius, dan toko terdekat. Bila koordinat wisata tidak tersedia, peta menampilkan toko di kecamatan/kabupaten terkait tanpa mengklaim jarak; tautan Google Maps tetap tersedia untuk navigasi destinasi.
+- `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Radius toko dihitung hanya untuk wisata dengan koordinat tersedia.
 - `toko.php`: direktori toko dan UMKM
 - `api/toko-terdekat.php`: JSON rekomendasi toko dengan Haversine
 - `api/wisata-filter.php`: JSON pencarian destinasi

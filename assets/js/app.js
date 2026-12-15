@@ -6,8 +6,38 @@ function escapeHtml(value){
   const div=document.createElement('div');div.textContent=value??'';return div.innerHTML;
 }
 
-function googleMapsLink(store){
-  return store.link_gmaps || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.nama_toko+' Lombok')}`;
+function getGooglePlaceId(url){
+  return url?.match(/(?:!19s|(?:query_)?place_id=)(ChIJ[A-Za-z0-9_-]+)/)?.[1]||'';
+}
+
+function googleDirectionsEmbedUrl(wisata,store){
+  if(!store){
+    const query=wisata.lintang&&wisata.bujur
+      ? `${wisata.lintang},${wisata.bujur}`
+      : `${wisata.nama_wisata}, ${wisata.alamat_lengkap||''}, ${wisata.kabupaten_kota||''}, Indonesia`;
+    return `https://maps.google.com/maps?${new URLSearchParams({q:query,output:'embed'})}`;
+  }
+  let origin;
+  if(wisata.lintang&&wisata.bujur)origin=`${wisata.lintang},${wisata.bujur}`;
+  else origin=`${wisata.nama_wisata}, ${wisata.alamat_lengkap||''}, ${wisata.kabupaten_kota||''}, Indonesia`;
+  const destination=store.lintang&&store.bujur
+    ? `${store.lintang},${store.bujur}`
+    : `${store.nama_toko}, ${store.alamat||''}`;
+  return `https://maps.google.com/maps?${new URLSearchParams({saddr:origin,daddr:destination,output:'embed'})}`;
+}
+
+function googleStoreDirectionsUrl(wisata,store){
+  const params=new URLSearchParams({api:'1'});
+  if(wisata.lintang&&wisata.bujur)params.set('origin',`${wisata.lintang},${wisata.bujur}`);
+  else{
+    params.set('origin',`${wisata.nama_wisata}, ${wisata.alamat_lengkap||''}, ${wisata.kabupaten_kota||''}, Indonesia`);
+    const placeId=getGooglePlaceId(wisata.url_gmaps);
+    if(placeId)params.set('origin_place_id',placeId);
+  }
+  if(store.lintang&&store.bujur)params.set('destination',`${store.lintang},${store.bujur}`);
+  else params.set('destination',`${store.nama_toko}, ${store.alamat||''}`);
+  if(store.place_id)params.set('destination_place_id',store.place_id);
+  return `https://www.google.com/maps/dir/?${params}`;
 }
 
 function initHomeMap(){
@@ -39,55 +69,9 @@ async function loadMapPanel(w){
   }
 }
 
-function initDetailMap(){
-  const el=document.getElementById('detailMap');
-  if(!el||typeof L==='undefined')return;
-  const wisata=JSON.parse(el.dataset.wisata||'{}');
-  const stores=JSON.parse(el.dataset.stores||'[]');
-  if(!wisata.lintang||!wisata.bujur){
-    if(!stores.length){
-      el.innerHTML='<div class="map-empty">Belum ada toko dengan koordinat di wilayah ini.</div>';
-      return;
-    }
-    detailMapInstance=L.map(el);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(detailMapInstance);
-    drawAreaStores(detailMapInstance,stores);
-    return;
-  }
-  const lat=Number(wisata.lintang),lng=Number(wisata.bujur);
-  detailMapInstance=L.map(el).setView([lat,lng],12);
-  const map=detailMapInstance;
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(map);
-  L.marker([lat,lng]).addTo(map).bindPopup(`<strong>${escapeHtml(wisata.nama_wisata)}</strong>`);
-  drawStores(map,lat,lng,stores);
-}
-
-let detailMarkers=[];
-let detailMapInstance=null;
-function drawAreaStores(map,stores){
-  detailMarkers.forEach(marker=>map.removeLayer(marker));detailMarkers=[];
-  const bounds=L.latLngBounds([]);
-  stores.forEach(store=>{
-    const lat=Number(store.lintang),lng=Number(store.bujur);
-    if(!lat||!lng)return;
-    const marker=L.circleMarker([lat,lng],{radius:7,color:'#fff',weight:2,fillColor:'#e07a2e',fillOpacity:.95}).addTo(map);
-    marker.bindPopup(`<strong>${escapeHtml(store.nama_toko)}</strong><br>${escapeHtml(store.kategori||store.tipe_toko||'Toko')}<br><a href="${escapeHtml(googleMapsLink(store))}" target="_blank" rel="noopener">Buka di Google Maps</a>`);
-    detailMarkers.push(marker);bounds.extend([lat,lng]);
-  });
-  if(bounds.isValid())map.fitBounds(bounds,{padding:[35,35],maxZoom:13});
-}
-
-function drawStores(map,lat,lng,stores){
-  detailMarkers.forEach(marker=>map.removeLayer(marker));detailMarkers=[];
-  const bounds=L.latLngBounds([[lat,lng]]);
-  stores.forEach(store=>{
-    const marker=L.circleMarker([store.lintang,store.bujur],{radius:6,color:'#fff',weight:2,fillColor:'#e07a2e',fillOpacity:.95}).addTo(map);
-    marker.bindPopup(`<strong>${escapeHtml(store.nama_toko)}</strong><br>${escapeHtml(store.jarak_label||'')}`);
-    detailMarkers.push(marker);detailMarkers.push(L.polyline([[lat,lng],[store.lintang,store.bujur]],{color:'#1b4332',weight:1,dashArray:'5 6',opacity:.7}).addTo(map));
-  });
-  stores.forEach(s=>bounds.extend([s.lintang,s.bujur]));
-  if(stores.length)map.fitBounds(bounds,{padding:[35,35]});
-  else map.setView([lat,lng],12);
+function updateDirectionsMap(url){
+  const iframe=document.querySelector('#detailMap .google-map-frame');
+  if(iframe&&url)iframe.src=url;
 }
 
 async function refreshStores(){
@@ -104,19 +88,17 @@ async function refreshStores(){
   const data=await res.json();
   const list=document.getElementById('storeList');
   if(list){
-    list.innerHTML=(data.results||[]).map(s=>`<article class="store-card compact"><div class="store-icon">${escapeHtml((s.nama_toko||'?').slice(0,1))}</div><div><h3>${escapeHtml(s.nama_toko)}</h3><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p><div class="store-meta"><span>★ ${Number(s.rating||0).toFixed(1)}</span><strong>${escapeHtml(s.jarak_label||'')}</strong></div></div><a class="btn btn-outline" target="_blank" rel="noopener" href="${escapeHtml(googleMapsLink(s))}">Rute</a></article>`).join('')||'<p>Toko tidak ditemukan di wilayah ini.</p>';
-  }
-  if(typeof L==='undefined')return;
-  if(detailMapInstance){
-    if(hasCoordinates)drawStores(detailMapInstance,Number(wisata.lintang),Number(wisata.bujur),data.results||[]);
-    else drawAreaStores(detailMapInstance,data.results||[]);
+    list.innerHTML=(data.results||[]).map(s=>`<article class="store-card compact"><div class="store-icon">${escapeHtml((s.nama_toko||'?').slice(0,1))}</div><div><h3>${escapeHtml(s.nama_toko)}</h3><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p><div class="store-meta"><span>★ ${Number(s.rating||0).toFixed(1)}</span><strong>${escapeHtml(s.jarak_label||'')}</strong></div></div><a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></article>`).join('')||'<p>Toko tidak ditemukan di wilayah ini.</p>';
   }
 }
 
 document.getElementById('radiusSelect')?.addEventListener('change',refreshStores);
 document.getElementById('storeCategory')?.addEventListener('change',refreshStores);
+document.getElementById('storeList')?.addEventListener('click',event=>{
+  const link=event.target.closest('.map-route-link');
+  if(link)updateDirectionsMap(link.dataset.routeUrl);
+});
 
 document.addEventListener('DOMContentLoaded',()=>{
   initHomeMap();
-  initDetailMap();
 });
