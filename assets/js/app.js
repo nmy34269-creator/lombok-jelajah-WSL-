@@ -7,13 +7,11 @@ document.querySelector('.nav-toggle')?.addEventListener('click',event=>{
 const themeToggle=document.querySelector('.theme-toggle');
 if(themeToggle){
   const themeIcon=themeToggle.querySelector('.theme-toggle-icon');
-  const themeLabel=themeToggle.querySelector('.theme-toggle-label');
   const applyTheme=isDark=>{
     document.documentElement.dataset.theme=isDark?'dark':'light';
     themeToggle.setAttribute('aria-pressed',String(isDark));
     themeToggle.setAttribute('aria-label',`Aktifkan mode ${isDark?'terang':'gelap'}`);
     if(themeIcon)themeIcon.textContent=isDark?'☀':'☾';
-    if(themeLabel)themeLabel.textContent=isDark?'Terang':'Gelap';
   };
   applyTheme(document.documentElement.dataset.theme==='dark');
   themeToggle.addEventListener('click',()=>{

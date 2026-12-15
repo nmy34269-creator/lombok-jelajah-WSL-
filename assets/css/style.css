@@ -26,3 +26,4 @@
  html[data-theme="dark"] .submission-form input,html[data-theme="dark"] .submission-form select,html[data-theme="dark"] .submission-form textarea,html[data-theme="dark"] .filter-bar input,html[data-theme="dark"] .filter-bar select,html[data-theme="dark"] .radius-controls select{background-color:var(--white);color:var(--charcoal);border-color:var(--line)}
  html[data-theme="dark"] .leaflet-control-layers,html[data-theme="dark"] .leaflet-bar a,html[data-theme="dark"] .leaflet-control-attribution{background-color:var(--white);color:var(--charcoal);border-color:var(--line)}
  @media(min-width:561px){html[data-theme="dark"] .detail-back{background:rgba(31,41,55,.92);color:#fff}}
+ .site-header{position:sticky;top:0}.header-actions{display:flex;align-items:center;gap:8px}.theme-toggle{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%}.theme-toggle-icon{font-size:20px}
