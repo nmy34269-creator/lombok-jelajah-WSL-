@@ -15,7 +15,7 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
 ?>
 <main class="detail-main">
   <section class="detail-hero" style="background-image:linear-gradient(90deg,rgba(18,39,30,.82),rgba(18,39,30,.15)),url('<?= htmlspecialchars($w['gambar_url']?:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80') ?>')">
-    <a class="detail-back" href="destinasi.php" aria-label="Kembali ke halaman sebelumnya">&larr; Kembali</a>
+    <a class="detail-back" href="destinasi.php" aria-label="Kembali ke halaman sebelumnya"><span class="detail-back-icon" aria-hidden="true">&larr;</span><span class="detail-back-label">Kembali</span></a>
     <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p></div>
   </section>
   <div class="detail-layout">

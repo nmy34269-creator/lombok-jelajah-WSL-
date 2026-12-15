@@ -4,6 +4,29 @@ document.querySelector('.nav-toggle')?.addEventListener('click',event=>{
   event.currentTarget.setAttribute('aria-expanded',String(isOpen));
 });
 
+const themeToggle=document.querySelector('.theme-toggle');
+if(themeToggle){
+  const themeIcon=themeToggle.querySelector('.theme-toggle-icon');
+  const themeLabel=themeToggle.querySelector('.theme-toggle-label');
+  const applyTheme=isDark=>{
+    document.documentElement.dataset.theme=isDark?'dark':'light';
+    themeToggle.setAttribute('aria-pressed',String(isDark));
+    themeToggle.setAttribute('aria-label',`Aktifkan mode ${isDark?'terang':'gelap'}`);
+    if(themeIcon)themeIcon.textContent=isDark?'☀':'☾';
+    if(themeLabel)themeLabel.textContent=isDark?'Terang':'Gelap';
+  };
+  applyTheme(document.documentElement.dataset.theme==='dark');
+  themeToggle.addEventListener('click',()=>{
+    const isDark=document.documentElement.dataset.theme!=='dark';
+    applyTheme(isDark);
+    try{
+      localStorage.setItem('lombok-jelajah-theme',isDark?'dark':'light');
+    }catch(error){
+      console.error('Preferensi tema tidak dapat disimpan.',error);
+    }
+  });
+}
+
 function escapeHtml(value){
   const div=document.createElement('div');div.textContent=value??'';return div.innerHTML;
 }

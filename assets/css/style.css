@@ -10,3 +10,19 @@
  @media(max-width:560px){.map-layer-controls{left:52px;right:8px;top:8px}.map-layer-controls label{padding:8px;font-size:10px}.coordinate-fields{grid-template-columns:1fr}.submission-form{padding:20px}.detail-back{top:14px;left:14px;padding:9px 12px}}
  @media(max-width:900px){.main-nav.show{display:flex;position:absolute;top:82px;left:0;right:0;flex-direction:column;gap:0;padding:8px 24px;background:#fff;box-shadow:0 12px 24px rgba(31,41,55,.12)}.main-nav.show a{padding:12px 0}}
  @media(max-width:560px){.main-nav.show{top:68px}}
+ @media(max-width:560px){.category-pills{grid-template-columns:1fr}.category-pills a{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 12px;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}.category-pills a span{flex:0 0 34px;margin:0}.detail-layout{padding-left:0;padding-right:0}.detail-content{width:100%}.detail-back{top:14px;left:14px;width:42px;height:42px;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:transparent;color:#fff;box-shadow:none;font-size:0;line-height:1}.detail-back .detail-back-label{display:none}.detail-back .detail-back-icon{display:block;font-size:22px;line-height:1;transform:translateX(-1px)}.detail-back:hover{background:transparent}}
+ .detail-back-icon{line-height:1}
+ .theme-toggle{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--charcoal);font:700 12px Inter,sans-serif;white-space:nowrap;cursor:pointer}.theme-toggle:hover{border-color:var(--orange)}.theme-toggle-icon{font-size:18px;line-height:1}
+ html[data-theme="dark"]{color-scheme:dark;--sand:#111827;--white:#1f2937;--charcoal:#f3f4f6;--slate:#aab5c5;--line:#374151}
+ html[data-theme="dark"] .site-header,html[data-theme="dark"] .main-nav.show,html[data-theme="dark"] .hero-search,html[data-theme="dark"] .btn-outline,html[data-theme="dark"] .destination-card,html[data-theme="dark"] .category-pills a,html[data-theme="dark"] .split-map,html[data-theme="dark"] .map-panel,html[data-theme="dark"] .filter-bar,html[data-theme="dark"] .store-card,html[data-theme="dark"] .info-card,html[data-theme="dark"] .detail-map-card,html[data-theme="dark"] .radius-controls,html[data-theme="dark"] .submission-form,html[data-theme="dark"] .map-layer-controls label{background-color:var(--white);color:var(--charcoal)}
+ html[data-theme="dark"] .map-section{background:#15231d}
+ html[data-theme="dark"] .destination-card,html[data-theme="dark"] .category-pills a{border-color:var(--line)}
+ html[data-theme="dark"] .category-pills a span,html[data-theme="dark"] .store-icon{background:#294637;color:#b9e4ca}
+ html[data-theme="dark"] .store-hours{color:#9ed8b2!important}
+ html[data-theme="dark"] .map-fallback-note{background:#263449;color:var(--slate)}
+ html[data-theme="dark"] .map-empty{background:#1f2937;color:var(--slate)}
+ html[data-theme="dark"] .submission-message.success{background:#173629;color:#c5ead3}
+ html[data-theme="dark"] .submission-message.error{background:#3b2025;color:#fecaca}
+ html[data-theme="dark"] .submission-form input,html[data-theme="dark"] .submission-form select,html[data-theme="dark"] .submission-form textarea,html[data-theme="dark"] .filter-bar input,html[data-theme="dark"] .filter-bar select,html[data-theme="dark"] .radius-controls select{background-color:var(--white);color:var(--charcoal);border-color:var(--line)}
+ html[data-theme="dark"] .leaflet-control-layers,html[data-theme="dark"] .leaflet-bar a,html[data-theme="dark"] .leaflet-control-attribution{background-color:var(--white);color:var(--charcoal);border-color:var(--line)}
+ @media(min-width:561px){html[data-theme="dark"] .detail-back{background:rgba(31,41,55,.92);color:#fff}}

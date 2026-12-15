@@ -8,6 +8,15 @@ $pageTitle = $pageTitle ?? 'Lombok Jelajah';
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= htmlspecialchars($pageTitle) ?> - Lombok Jelajah</title>
   <meta name="description" content="Jelajahi destinasi wisata Lombok dan temukan toko serta UMKM terdekat.">
+  <script>
+    try {
+      if (localStorage.getItem('lombok-jelajah-theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (error) {
+      console.error('Preferensi tema tersimpan tidak dapat dibaca.', error);
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -26,4 +35,8 @@ $pageTitle = $pageTitle ?? 'Lombok Jelajah';
       <a href="toko.php">Toko & UMKM</a>
       <a href="tambah-data.php">Tambah Data</a>
     </nav>
+    <button class="theme-toggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false">
+      <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+      <span class="theme-toggle-label">Gelap</span>
+    </button>
   </header>
