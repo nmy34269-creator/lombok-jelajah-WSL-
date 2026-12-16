@@ -32,7 +32,7 @@ $pageTitle = $pageTitle ?? 'Lombok Jelajah';
       <a href="index.php">Beranda</a>
       <a href="destinasi.php">Destinasi</a>
       <a href="toko.php">Toko & UMKM</a>
-      <a href="tambah-data.php">Tambah Data</a>
+      <a href="tambah-data.php">Tambah Tempat/Lokasi</a>
     </nav>
     <div class="header-actions">
       <button class="theme-toggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false">
