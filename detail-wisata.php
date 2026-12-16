@@ -3,6 +3,7 @@ require_once 'includes/db.php';
 require_once 'includes/haversine.php';
 require_once 'includes/maps.php';
 require_once 'includes/operating-hours.php';
+require_once 'includes/store-photos.php';
 $id=(int)($_GET['id']??0);
 $stmt=db()->prepare('SELECT * FROM wisata WHERE id=?');$stmt->execute([$id]);$w=$stmt->fetch();
 if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
@@ -24,13 +25,17 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
   <div class="detail-layout">
     <div class="detail-content">
       <section class="info-card"><span class="eyebrow">Tentang destinasi</span><h2>Rasakan pengalaman Lombok</h2><p><?= nl2br(htmlspecialchars($w['daya_tarik']?:'Nikmati keindahan alam dan pengalaman lokal di destinasi ini.')) ?></p><dl><div><dt>Alamat</dt><dd><?= htmlspecialchars($w['alamat_lengkap']?:'-') ?></dd></div><div><dt>Jam operasional</dt><dd><?= htmlspecialchars($w['jam_operasional']?:'-') ?></dd></div><div><dt>Harga tiket</dt><dd><?= htmlspecialchars($w['harga_tiket']?:'Informasi belum tersedia') ?></dd></div></dl><div class="map-actions"><?php if($w['url_gmaps']): ?><a class="btn btn-outline" target="_blank" rel="noopener" href="<?= htmlspecialchars($w['url_gmaps']) ?>">Lihat lokasi di Google Maps</a><?php endif; ?><a class="btn btn-primary" target="_blank" rel="noopener" href="<?= htmlspecialchars(googleMapsDirectionsUrl($w)) ?>">Rute ke destinasi</a></div></section>
-      <section class="detail-map-card"><div class="section-heading"><div><span class="eyebrow">Lokasi & rekomendasi</span><h2>Peta wisata & rute toko</h2></div></div><?php if(!$hasCoordinates): ?><p class="map-fallback-note">Jarak pasti belum dapat dihitung karena koordinat wisata belum tersedia. Toko ditampilkan berdasarkan area <?= htmlspecialchars($w['kecamatan']?:$w['kabupaten_kota']) ?>.</p><?php endif; ?><div id="detailMap" data-wisata='<?= htmlspecialchars(json_encode($w,JSON_UNESCAPED_UNICODE),ENT_QUOTES) ?>'><iframe class="google-map-frame" title="Lokasi <?= htmlspecialchars($w['nama_wisata']) ?>" src="<?= htmlspecialchars(googleMapsEmbedUrl($w)) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div></section>
+      <section class="detail-map-card">
+        <div class="section-heading"><div><span class="eyebrow">Lokasi & rekomendasi</span><h2>Peta wisata & rute toko</h2></div></div>
+        <?php if(!$hasCoordinates): ?><p class="map-fallback-note">Jarak pasti belum dapat dihitung karena koordinat wisata belum tersedia. Toko ditampilkan berdasarkan area <?= htmlspecialchars($w['kecamatan']?:$w['kabupaten_kota']) ?>.</p><?php endif; ?>
+        <div id="detailMap" data-wisata='<?= htmlspecialchars(json_encode($w,JSON_UNESCAPED_UNICODE),ENT_QUOTES) ?>'><iframe class="google-map-frame" title="Lokasi <?= htmlspecialchars($w['nama_wisata']) ?>" src="<?= htmlspecialchars(googleMapsEmbedUrl($w)) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+      </section>
       <section>
         <div class="radius-controls">
-          <label>Radius: <select id="radiusSelect" aria-describedby="radiusHelp" <?= $hasCoordinates ? '' : 'disabled' ?>><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km (maks.)</option></select>
+          <label><span>Radius:</span><select id="radiusSelect" aria-describedby="radiusHelp" <?= $hasCoordinates ? '' : 'disabled' ?>><option value="1">1 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km (maks.)</option></select>
             <?php if (!$hasCoordinates): ?><small id="radiusHelp" class="radius-help">Koordinat wisata belum tersedia atau belum terverifikasi; toko berdasarkan area ditampilkan tanpa jarak/radius akurat.</small><?php else: ?><small id="radiusHelp" class="radius-help">Radius maksimal 10 km. Toko di luar radius tidak ditampilkan.</small><?php endif; ?>
           </label>
-          <label>Jenis toko: <select id="storeCategory"><option value="">Semua jenis</option><?php foreach ($storeCategories as $category): ?><option value="<?= htmlspecialchars($category) ?>"><?= htmlspecialchars($category) ?></option><?php endforeach; ?></select></label>
+          <label><span>Jenis toko:</span><select id="storeCategory"><option value="">Semua jenis</option><?php foreach ($storeCategories as $category): ?><option value="<?= htmlspecialchars($category) ?>"><?= htmlspecialchars($category) ?></option><?php endforeach; ?></select></label>
         </div>
         <div class="store-list" id="storeList">
           <?php foreach ($nearest as $s):
@@ -42,11 +47,22 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
                 : '';
             $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
             $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
+            $photoGallery = storePhotoGalleryData($s);
+            $photoJson = json_encode($photoGallery, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
           ?>
             <article class="store-card compact">
-              <div class="store-icon"><?= mb_substr($s['nama_toko'], 0, 1, 'UTF-8') ?></div>
-              <div>
-                <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
+              <div class="store-photo">
+                <?php if ($photoGallery['urls']): ?>
+                  <img src="<?= htmlspecialchars($photoGallery['urls'][0], ENT_QUOTES, 'UTF-8') ?>" alt="Foto <?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" loading="lazy">
+                <?php else: ?>
+                  <span class="store-photo-placeholder" aria-label="Foto belum tersedia">Foto belum tersedia</span>
+                <?php endif; ?>
+              </div>
+              <div class="store-card-content">
+                <div class="store-card-heading">
+                  <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
+                  <?php if (!empty($s['jarak_label'])): ?><span class="store-distance"><?= htmlspecialchars($s['jarak_label']) ?></span><?php endif; ?>
+                </div>
                 <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
                 <p><?= htmlspecialchars($s['alamat']) ?></p>
                 <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
@@ -54,10 +70,12 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
                 <div class="store-meta">
                   <?php if ($s['rating'] !== null): ?><span>★ <?= number_format((float) $s['rating'], 1) ?></span><?php else: ?><span>Belum dinilai</span><?php endif; ?>
                   <span><?= (int) ($s['jumlah_ulasan'] ?? 0) > 0 ? (int) $s['jumlah_ulasan'] . ' ulasan' : 'Belum ada ulasan' ?></span>
-                  <strong><?= htmlspecialchars($s['jarak_label'] ?? '') ?></strong>
                 </div>
               </div>
-              <a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="<?= htmlspecialchars(googleMapsDirectionsEmbedUrl($w, $s)) ?>" href="<?= htmlspecialchars(googleMapsStoreDirectionsUrl($w, $s)) ?>">Rute</a>
+              <div class="store-actions">
+                <?php if ($photoGallery['urls']): ?><button class="btn btn-photo store-photo-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">▧</span> Lihat Foto</button><?php endif; ?>
+                <a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="<?= htmlspecialchars(googleMapsDirectionsEmbedUrl($w, $s)) ?>" href="<?= htmlspecialchars(googleMapsStoreDirectionsUrl($w, $s)) ?>">Rute</a>
+              </div>
             </article>
           <?php endforeach; ?>
           <?php if (!$nearest): ?><p class="empty-state">Belum ada toko dalam radius atau area yang dipilih.</p><?php endif; ?>

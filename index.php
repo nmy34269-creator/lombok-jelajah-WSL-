@@ -18,6 +18,7 @@ foreach ($mapStores as &$store) {
 }
 unset($store);
 $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
+$storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko")->fetchColumn();
 ?>
 <main>
   <section class="hero">
@@ -26,6 +27,10 @@ $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
       <span class="eyebrow">Eksplorasi Wisata</span>
       <h1>Pecahkan rasa penasaran<br>di setiap sudut NTB.</h1>
       <p>Temukan destinasi pilihan, petunjuk arah, dan toko lokal terdekat dalam satu perjalanan.</p>
+      <div class="hero-stats" aria-label="Jumlah data di NTB Jelajah">
+        <article><span class="hero-stat-icon" aria-hidden="true">⌖</span><div><strong><?= number_format($tourismTotal, 0, ',', '.') ?></strong><small>Destinasi Wisata</small></div></article>
+        <article><span class="hero-stat-icon" aria-hidden="true">▣</span><div><strong><?= number_format($storeTotal, 0, ',', '.') ?></strong><small>UMKM & Toko Lokal</small></div></article>
+      </div>
     </div>
   </section>
 

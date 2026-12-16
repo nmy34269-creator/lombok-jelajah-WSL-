@@ -29,6 +29,10 @@ function escapeHtml(value){
   const div=document.createElement('div');div.textContent=value??'';return div.innerHTML;
 }
 
+function escapeAttribute(value){
+  return String(value??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
 document.querySelector('.detail-back')?.addEventListener('click',event=>{
   if(document.referrer.startsWith(`${window.location.origin}/`)){
     event.preventDefault();
@@ -49,6 +53,114 @@ function storeHoursMarkup(store){
   const hours=String(store.jam_buka_ringkas||'').trim();
   return hours?`<p class="store-hours">Jam operasional · ${escapeHtml(hours)}</p>`:'';
 }
+
+function storePhotoMarkup(store){
+  const gallery=store.galeri_foto;
+  const photo=Array.isArray(gallery?.urls)?gallery.urls[0]:'';
+  if(!photo)return '<div class="store-photo"><span class="store-photo-placeholder">Foto belum tersedia</span></div>';
+  return `<div class="store-photo"><img src="${escapeAttribute(photo)}" alt="Foto ${escapeHtml(store.nama_toko||'toko')}" loading="lazy"></div>`;
+}
+
+function storePhotoButton(store){
+  const gallery=store.galeri_foto;
+  if(!Array.isArray(gallery?.urls)||!gallery.urls.length)return '';
+  return `<button class="btn btn-photo store-photo-trigger" type="button" data-store-name="${escapeAttribute(store.nama_toko||'Toko')}" data-photos="${escapeAttribute(JSON.stringify(gallery))}"><span aria-hidden="true">▧</span> Lihat Foto</button>`;
+}
+
+let activePhotoGallery=null;
+let activePhotoIndex=0;
+let photoTouchStartX=null;
+
+function changeStorePhoto(direction){
+  if(!activePhotoGallery||activePhotoGallery.urls.length<2)return;
+  activePhotoIndex=(activePhotoIndex+direction+activePhotoGallery.urls.length)%activePhotoGallery.urls.length;
+  renderStorePhotoGallery();
+}
+
+function renderStorePhotoGallery(){
+  const dialog=document.getElementById('storePhotoDialog');
+  if(!dialog||!activePhotoGallery)return;
+  const image=dialog.querySelector('.store-photo-dialog-image');
+  const mapsLink=dialog.querySelector('.store-photo-dialog-maps');
+  const multiple=activePhotoGallery.urls.length>1;
+  dialog.querySelector('.store-photo-dialog-stage').classList.toggle('single-photo',!multiple);
+  image.src=activePhotoGallery.urls[activePhotoIndex];
+  image.alt=`Foto ${activePhotoGallery.name}`;
+  dialog.querySelector('.store-photo-dialog-prev').hidden=!multiple;
+  dialog.querySelector('.store-photo-dialog-next').hidden=!multiple;
+  mapsLink.hidden=!activePhotoGallery.mapsUrl;
+  if(!mapsLink.hidden)mapsLink.href=activePhotoGallery.mapsUrl;
+}
+
+function openStorePhotoGallery(trigger){
+  let gallery;
+  try{
+    gallery=JSON.parse(trigger.dataset.photos||'{}');
+  }catch(error){
+    console.error('Data galeri foto toko tidak valid.',error);
+    return;
+  }
+  if(!Array.isArray(gallery.urls)||!gallery.urls.length)return;
+
+  let dialog=document.getElementById('storePhotoDialog');
+  if(!dialog){
+    dialog=document.createElement('dialog');
+    dialog.id='storePhotoDialog';
+    dialog.className='store-photo-dialog';
+    dialog.setAttribute('aria-labelledby','storePhotoDialogTitle');
+    dialog.innerHTML=`<div class="store-photo-dialog-header"><div><span class="eyebrow">Galeri toko</span><h2 id="storePhotoDialogTitle"></h2></div><button class="store-photo-dialog-close" type="button" aria-label="Tutup galeri">&times;</button></div>
+      <div class="store-photo-dialog-stage"><button class="store-photo-dialog-prev" type="button" aria-label="Foto sebelumnya">&lsaquo;</button><img class="store-photo-dialog-image" alt=""><button class="store-photo-dialog-next" type="button" aria-label="Foto berikutnya">&rsaquo;</button></div>
+      <div class="store-photo-dialog-footer"><a class="store-photo-dialog-maps" target="_blank" rel="noopener noreferrer">Buka Google Maps</a></div>`;
+    document.body.append(dialog);
+    const image=dialog.querySelector('.store-photo-dialog-image');
+    dialog.querySelector('.store-photo-dialog-close').addEventListener('click',()=>dialog.close());
+    dialog.querySelector('.store-photo-dialog-prev').addEventListener('click',()=>changeStorePhoto(-1));
+    dialog.querySelector('.store-photo-dialog-next').addEventListener('click',()=>changeStorePhoto(1));
+    image.addEventListener('touchstart',event=>{
+      if(!activePhotoGallery||activePhotoGallery.urls.length<2||event.touches.length!==1)return;
+      photoTouchStartX=event.changedTouches[0].clientX;
+    },{passive:true});
+    image.addEventListener('touchend',event=>{
+      if(photoTouchStartX===null)return;
+      const swipeDistance=event.changedTouches[0].clientX-photoTouchStartX;
+      photoTouchStartX=null;
+      if(Math.abs(swipeDistance)>=Math.max(40,image.clientWidth*.12)){
+        changeStorePhoto(swipeDistance<0?1:-1);
+      }
+    });
+    image.addEventListener('touchcancel',()=>{photoTouchStartX=null});
+    dialog.addEventListener('click',event=>{
+      if(event.target===dialog)dialog.close();
+    });
+  }
+
+  activePhotoGallery={
+    name:trigger.dataset.storeName||'Toko',
+    urls:gallery.urls.filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)),
+    mapsUrl:typeof gallery.maps_url==='string'&&/^https?:\/\//i.test(gallery.maps_url)?gallery.maps_url:''
+  };
+  if(!activePhotoGallery.urls.length)return;
+  activePhotoIndex=0;
+  photoTouchStartX=null;
+  dialog.querySelector('#storePhotoDialogTitle').textContent=activePhotoGallery.name;
+  renderStorePhotoGallery();
+  dialog.showModal();
+}
+
+document.addEventListener('keydown',event=>{
+  const dialog=document.getElementById('storePhotoDialog');
+  if(!dialog?.open||!activePhotoGallery||activePhotoGallery.urls.length<2)return;
+  if(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+    event.preventDefault();
+    changeStorePhoto(event.key==='ArrowRight'?1:-1);
+  }
+});
+
+document.addEventListener('click',event=>{
+  const trigger=event.target.closest('.store-photo-trigger');
+  if(trigger)openStorePhotoGallery(trigger);
+});
 
 function storeWebsiteLink(value){
   if(typeof value!=='string'||!value.trim())return '';
@@ -178,7 +290,8 @@ async function refreshStores(){
   if(list){
     list.innerHTML=(data.results||[]).map(s=>{
       const websiteLink=storeWebsiteLink(s.website);
-      return `<article class="store-card compact"><div class="store-icon">${escapeHtml((s.nama_toko||'?').slice(0,1))}</div><div><h3>${escapeHtml(s.nama_toko)}</h3><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p>${storeHoursMarkup(s)}${websiteLink?`<p>${websiteLink}</p>`:''}<div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><span>${escapeHtml(storeReviewLabel(s))}</span><strong>${escapeHtml(s.jarak_label||'')}</strong></div></div><a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></article>`;
+      const distance=String(s.jarak_label||'').trim();
+      return `<article class="store-card compact">${storePhotoMarkup(s)}<div class="store-card-content"><div class="store-card-heading"><h3>${escapeHtml(s.nama_toko)}</h3>${distance?`<span class="store-distance">${escapeHtml(distance)}</span>`:''}</div><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p>${storeHoursMarkup(s)}${websiteLink?`<p>${websiteLink}</p>`:''}<div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><span>${escapeHtml(storeReviewLabel(s))}</span></div></div><div class="store-actions">${storePhotoButton(s)}<a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></div></article>`;
     }).join('')||'<p>Tidak ada toko dalam radius atau area yang dipilih.</p>';
   }
 }

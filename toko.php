@@ -1,6 +1,7 @@
 <?php
 require_once 'includes/db.php';
 require_once 'includes/operating-hours.php';
+require_once 'includes/store-photos.php';
 $pageTitle='Toko & UMKM';
 include 'includes/header.php';
 $q=trim((string)($_GET['q']??''));$requestedPage=max(1,(int)($_GET['page']??1));$per=15;
@@ -10,7 +11,7 @@ $pages=max(1,(int)ceil($total/$per));$page=min($requestedPage,$pages);$offset=($
 $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_toko ASC LIMIT '.$per.' OFFSET '.$offset);$stmt->execute($params);$items=$stmt->fetchAll();
 ?>
 <main class="inner-main">
-  <section class="page-hero"><span class="eyebrow">Dukung usaha lokal</span><h1>Toko & UMKM Lombok</h1></section>
+  <section class="page-hero"><span class="eyebrow">Dukung usaha lokal</span><h1>Toko & UMKM Lokal</h1></section>
   <form class="filter-bar"><input name="q" value="<?= htmlspecialchars($q) ?>" placeholder="Cari nama toko, kategori, atau alamat"><button class="btn btn-primary">Cari</button></form>
   <p class="result-count"><?= $total ?> toko ditemukan</p>
   <div class="store-grid">
@@ -23,10 +24,18 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
           : '';
       $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
       $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
+      $photoGallery = storePhotoGalleryData($s);
+      $photoJson = json_encode($photoGallery, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
     ?>
       <article class="store-card">
-        <div class="store-icon"><?= mb_substr($s['nama_toko'], 0, 1, 'UTF-8') ?></div>
-        <div>
+        <div class="store-photo">
+          <?php if ($photoGallery['urls']): ?>
+            <img src="<?= htmlspecialchars($photoGallery['urls'][0], ENT_QUOTES, 'UTF-8') ?>" alt="Foto <?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" loading="lazy">
+          <?php else: ?>
+            <span class="store-photo-placeholder" aria-label="Foto belum tersedia">Foto belum tersedia</span>
+          <?php endif; ?>
+        </div>
+        <div class="store-card-content">
           <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
           <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
           <p><?= htmlspecialchars($s['alamat']) ?></p>
@@ -39,7 +48,10 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
             <span><?= (int) $s['jumlah_ulasan'] > 0 ? (int) $s['jumlah_ulasan'] . ' ulasan' : 'Belum ada ulasan' ?></span>
           </div>
         </div>
-        <a class="btn btn-outline" target="_blank" rel="noopener" href="<?= htmlspecialchars($s['link_gmaps'] ?: 'https://www.google.com/maps/search/?api=1&query=' . urlencode($s['nama_toko'] . ' Lombok')) ?>">Petunjuk arah</a>
+        <div class="store-actions">
+          <?php if ($photoGallery['urls']): ?><button class="btn btn-photo store-photo-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">▧</span> Lihat Foto</button><?php endif; ?>
+          <a class="btn btn-outline" target="_blank" rel="noopener" href="<?= htmlspecialchars($s['link_gmaps'] ?: 'https://www.google.com/maps/search/?api=1&query=' . urlencode($s['nama_toko'] . ' Lombok')) ?>">Petunjuk arah</a>
+        </div>
       </article>
     <?php endforeach; ?>
   </div>
