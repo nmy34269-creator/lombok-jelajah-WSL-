@@ -23,8 +23,8 @@ $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
   <section class="hero">
     <div class="hero-overlay"></div>
     <div class="hero-content">
-      <span class="eyebrow">Eksplorasi Lombok</span>
-      <h1>Pecahkan rasa penasaran<br>di setiap sudut Lombok.</h1>
+      <span class="eyebrow">Eksplorasi Wisata</span>
+      <h1>Pecahkan rasa penasaran<br>di setiap sudut NTB.</h1>
       <p>Temukan destinasi pilihan, petunjuk arah, dan toko lokal terdekat dalam satu perjalanan.</p>
     </div>
   </section>
@@ -73,7 +73,7 @@ $tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
   </section>
 
   <section class="section map-section" id="map-section">
-    <div class="section-heading"><div><span class="eyebrow">Lihat dari atas</span><h2>Eksplorasi Peta Lombok</h2></div></div>
+    <div class="section-heading"><div><span class="eyebrow">Lihat dari atas</span><h2>Eksplorasi Peta Wilayah NTB</h2></div></div>
     <?php if ($submissionNotice !== ''): ?><p class="submission-message success" role="status"><?= htmlspecialchars($submissionNotice, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
     <div class="split-map">
       <div class="home-map-wrap">

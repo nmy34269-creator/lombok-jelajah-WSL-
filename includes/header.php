@@ -26,7 +26,7 @@ $pageTitle = $pageTitle ?? 'Lombok Jelajah';
 <body>
   <header class="site-header">
     <a class="brand" href="index.php" aria-label="Beranda Lombok Jelajah">
-      <span class="brand-mark">LJ</span><span>Lombok <strong>Jelajah</strong></span>
+      <span class="brand-mark"><img src="assets/icons/icon.png" alt=""></span><span>NTB <strong>Jelajah</strong></span>
     </a>
     <nav class="main-nav" aria-label="Navigasi utama">
       <a href="index.php">Beranda</a>

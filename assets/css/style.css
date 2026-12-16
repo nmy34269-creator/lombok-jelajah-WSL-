@@ -685,7 +685,7 @@ img {
 }
 
 .footer-brand .brand-mark {
-    background: #fff;
+    background: var(--forest);
     color: var(--forest)
 }
 

@@ -7,7 +7,10 @@ $id=(int)($_GET['id']??0);
 $stmt=db()->prepare('SELECT * FROM wisata WHERE id=?');$stmt->execute([$id]);$w=$stmt->fetch();
 if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
 $pageTitle=$w['nama_wisata'];include 'includes/header.php';
-$storeCategories=db()->query("SELECT DISTINCT tipe_toko FROM toko WHERE tipe_toko IS NOT NULL AND tipe_toko<>'' ORDER BY tipe_toko")->fetchAll(PDO::FETCH_COLUMN);
+$storeCategoryRows=db()->query("SELECT tipe_toko,kategori,subtypes,nama_toko FROM toko WHERE tipe_toko IS NOT NULL AND tipe_toko<>'' ORDER BY tipe_toko")->fetchAll();
+$storeCategories=[];
+foreach($storeCategoryRows as $storeCategoryRow){if(isTourismRelevantStore($storeCategoryRow))$storeCategories[]=$storeCategoryRow['tipe_toko'];}
+$storeCategories=array_values(array_unique($storeCategories));
 $stores=[];$nearest=[];$radiusMaxKm=10.0;
 if($w['lintang']&&$w['bujur']){$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=nearestStores((float)$w['lintang'],(float)$w['bujur'],$stores,$radiusMaxKm,5);}
 else{$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=storesByArea($stores,(string)$w['kecamatan'],(string)$w['kabupaten_kota'],5);$areaLabel=$w['kecamatan']?'Kecamatan '.$w['kecamatan']:'Area '.$w['kabupaten_kota'];foreach($nearest as &$store)$store['jarak_label']=$areaLabel;unset($store);}

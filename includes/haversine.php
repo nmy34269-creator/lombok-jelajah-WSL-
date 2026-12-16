@@ -20,10 +20,30 @@ function formatDistance(float $km): string
         : number_format($km, $km < 10 ? 1 : 0, ',', '.') . ' km';
 }
 
+function isTourismRelevantStore(array $store): bool
+{
+    $categoryDetails = implode(' ', array_filter([
+        (string) ($store['kategori'] ?? ''),
+        (string) ($store['tipe_toko'] ?? ''),
+        (string) ($store['subtypes'] ?? ''),
+    ]));
+    $searchableDetails = strtolower(implode(' ', array_filter([
+        $categoryDetails,
+        (string) ($store['nama_toko'] ?? ''),
+    ])));
+
+    if (preg_match('/\b(?:building materials?|toko bangunan|bahan bangunan|material bangunan|perlengkapan bangunan|alat bangunan|hardware|perangkat keras|construction|konstruksi|contractor|kontraktor|plumb(?:ing|er)|roofing|lumber|cement|paint|toko cat|tile|ceramics?|toko keramik|toko kayu|toko besi|electrical supply|toko listrik|steel distributor|pipe supplier|toko pipa|dry ?wall|home improvement|home goods|furniture|toko mebel|handyman|industrial|wholesal(?:e|er)|grosir|supplier|pemasok|supply store|tool store|manufacturer|factory|warehouse|distributor)\b/i', $searchableDetails)) {
+        return false;
+    }
+
+    return (bool) preg_match('/\b(?:hotel|resort|motel|lodging|penginapan|homestay|guest ?house|hostel|villa|cottage|losmen|inn|bed and breakfast|airbnb|vacation rental|restaurant|restoran|rumah makan|warung|cafe|coffee shop|bakery|pastry|diner|food|kuliner|kedai|bar|pub|souvenir|gift shop|oleh.?oleh|handicraft|craft store|artisan|travel|tour(?:ism|ist| operator)?|attraction|sightseeing|museum|national park|theme park|water park|amusement park|beach|landmark|snorkel(?:ing)?|diving|scuba|surf(?:ing)?|boat tour|fishing charter|adventure|boat rental|car rental|scooter rental|motorcycle rental|bike rental|water sport|campground|camping|spa|massage|grocery|supermarket|convenience store|minimarket|produce market|market|pharmacy|drugstore|apotek)\b/i', $searchableDetails);
+}
+
 function nearestStores(float $lat, float $lon, array $stores, ?float $radius = null, int $limit = 5): array
 {
     $results = [];
     foreach ($stores as $store) {
+        if (!isTourismRelevantStore($store)) continue;
         if (!isset($store['lintang'], $store['bujur']) || $store['lintang'] === '' || $store['bujur'] === '') continue;
         $storeLat = (float) $store['lintang'];
         $storeLon = (float) $store['bujur'];
@@ -62,6 +82,7 @@ function storesByArea(array $stores, string $district, string $county, int $limi
     $inDistrict = [];
     $inCounty = [];
     foreach ($stores as $store) {
+        if (!isTourismRelevantStore($store)) continue;
         $storeDistrict = $normalize((string) ($store['kecamatan_area'] ?? ''));
         $storeCounty = $normalize((string) ($store['kota_kabupaten'] ?? ''));
         if ($districtKey !== '' && preg_match('/(?:^| )' . preg_quote($districtKey, '/') . '(?: |$)/', $storeDistrict)) {

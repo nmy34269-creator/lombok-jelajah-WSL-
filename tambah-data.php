@@ -195,7 +195,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
 <main class="inner-main">
   <section class="page-hero">
     <span class="eyebrow">Kontribusi komunitas</span>
-    <h1>Tambahkan Lokasi</h1>
+    <h1>Tambahkan Data Lokasi</h1>
     <p>Data akan langsung tersimpan dan tampil di direktori. Lokasi harus memiliki koordinat yang benar agar pin peta tepat.</p>
   </section>
   <?php if ($errors): ?>
