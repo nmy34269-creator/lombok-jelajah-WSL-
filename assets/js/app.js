@@ -64,6 +64,16 @@ function storePriceMarkup(store){
   return priceRange?`<p class="store-price">Kisaran harga · ${escapeHtml(priceRange)}</p>`:'';
 }
 
+function storeDistanceLabel(store){
+  if(store.jarak_km===null||store.jarak_km===undefined||String(store.jarak_km).trim()===''||!Number.isFinite(Number(store.jarak_km)))return '';
+  return String(store.jarak_label||'').trim();
+}
+
+function storeDistanceBadge(store){
+  const label=storeDistanceLabel(store);
+  return label?`<span class="store-distance">${escapeHtml(label)}</span>`:'';
+}
+
 function storePhotoMarkup(store){
   const gallery=store.galeri_foto;
   const photo=Array.isArray(gallery?.urls)?gallery.urls[0]:'';
@@ -258,7 +268,7 @@ async function loadMapPanel(w){
     panel.innerHTML=`<span class="eyebrow">${escapeHtml(w.kabupaten_kota||'Lombok')}</span>
       <h3>${escapeHtml(w.nama_wisata)}</h3>
       <p>${escapeHtml((w.daya_tarik||'').slice(0,140))}</p>
-      ${(data.results||[]).slice(0,3).map(s=>`<div class="top-store"><strong>${escapeHtml(s.nama_toko)}</strong><br>${escapeHtml(s.jarak_label)} · ${escapeHtml(s.kategori||s.tipe_toko||'Toko')}<br>${escapeHtml(storeRatingLabel(s))} · ${escapeHtml(storeReviewLabel(s))}${storeHoursMarkup(s)}${storePriceMarkup(s)}</div>`).join('')}
+      ${(data.results||[]).slice(0,3).map(s=>`<div class="top-store"><strong>${escapeHtml(s.nama_toko)}</strong><br>${storeDistanceLabel(s)?`${escapeHtml(storeDistanceLabel(s))} · `:''}${escapeHtml(s.kategori||s.tipe_toko||'Toko')}<br>${escapeHtml(storeRatingLabel(s))} · ${escapeHtml(storeReviewLabel(s))}${storeHoursMarkup(s)}${storePriceMarkup(s)}</div>`).join('')}
       <a class="text-link" href="detail-wisata.php?id=${w.id}">Lihat detail &rarr;</a>`;
   }
 }
@@ -301,8 +311,7 @@ async function refreshStores(){
   if(list){
     list.innerHTML=(data.results||[]).map(s=>{
       const websiteLink=storeWebsiteLink(s.website);
-      const distance=String(s.jarak_label||'').trim();
-      return `<article class="store-card compact">${storePhotoMarkup(s)}<div class="store-card-content"><div class="store-card-heading"><h3>${escapeHtml(s.nama_toko)}</h3>${distance?`<span class="store-distance">${escapeHtml(distance)}</span>`:''}</div><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p>${storeHoursMarkup(s)}${storePriceMarkup(s)}${websiteLink?`<p>${websiteLink}</p>`:''}<div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><span>${escapeHtml(storeReviewLabel(s))}</span></div></div><div class="store-actions">${storePhotoButton(s)}<a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></div></article>`;
+      return `<article class="store-card compact">${storePhotoMarkup(s)}<div class="store-card-content"><div class="store-card-heading"><h3>${escapeHtml(s.nama_toko)}</h3>${storeDistanceBadge(s)}</div><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p class="store-address">${escapeHtml(s.alamat||'-')}</p>${storeHoursMarkup(s)}${storePriceMarkup(s)}${websiteLink?`<p>${websiteLink}</p>`:''}<div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><span>${escapeHtml(storeReviewLabel(s))}</span></div></div><div class="store-actions">${storePhotoButton(s)}<a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></div></article>`;
     }).join('')||'<p>Tidak ada toko dalam radius atau area yang dipilih.</p>';
   }
 }

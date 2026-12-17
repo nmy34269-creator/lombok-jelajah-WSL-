@@ -25,7 +25,8 @@ $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
 <main class="detail-main">
   <section class="detail-hero" style="background-image:linear-gradient(90deg,rgba(18,39,30,.82),rgba(18,39,30,.15)),url('<?= htmlspecialchars($wisataPhoto,ENT_QUOTES,'UTF-8') ?>')">
     <a class="detail-back" href="destinasi.php" aria-label="Kembali ke halaman sebelumnya"><span class="detail-back-icon" aria-hidden="true">&larr;</span><span class="detail-back-label">Kembali</span></a>
-    <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p><?php if($wisataGallery['urls']): ?><button class="btn btn-primary store-photo-trigger" type="button" data-store-name="<?= htmlspecialchars($w['nama_wisata'],ENT_QUOTES,'UTF-8') ?>" data-photos="<?= htmlspecialchars($wisataPhotoJson,ENT_QUOTES,'UTF-8') ?>">Lihat <?= count($wisataGallery['urls']) ?> foto</button><?php endif;?></div>
+    <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p></div>
+    <?php if($wisataGallery['urls']): ?><button class="btn btn-primary store-photo-trigger detail-hero-gallery" type="button" data-store-name="<?= htmlspecialchars($w['nama_wisata'],ENT_QUOTES,'UTF-8') ?>" data-photos="<?= htmlspecialchars($wisataPhotoJson,ENT_QUOTES,'UTF-8') ?>">Lihat <?= count($wisataGallery['urls']) ?> foto</button><?php endif;?>
   </section>
   <div class="detail-layout">
     <div class="detail-content">
@@ -67,10 +68,10 @@ $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
               <div class="store-card-content">
                 <div class="store-card-heading">
                   <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
-                  <?php if (!empty($s['jarak_label'])): ?><span class="store-distance"><?= htmlspecialchars($s['jarak_label']) ?></span><?php endif; ?>
+                  <?php if (isset($s['jarak_km']) && $s['jarak_km'] !== null && is_numeric($s['jarak_km']) && !empty($s['jarak_label'])): ?><span class="store-distance"><?= htmlspecialchars($s['jarak_label']) ?></span><?php endif; ?>
                 </div>
                 <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
-                <p><?= htmlspecialchars($s['alamat']) ?></p>
+                <p class="store-address"><?= htmlspecialchars($s['alamat']) ?></p>
                 <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                 <?php if ($priceRange !== ''): ?><p class="store-price">Kisaran harga · <?= htmlspecialchars($priceRange, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                 <?php if ($websiteHost): ?><p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p><?php endif; ?>

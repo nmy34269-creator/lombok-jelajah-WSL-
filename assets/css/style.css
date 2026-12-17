@@ -486,7 +486,12 @@ img {
 
 .store-card h3 {
     font: 800 15px "Plus Jakarta Sans";
-    margin: 0 0 5px
+    margin: 0 0 5px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden
 }
 
 .store-card p {
@@ -984,6 +989,13 @@ img {
     box-shadow: 0 3px 12px rgba(0, 0, 0, .16)
 }
 
+.detail-hero-gallery {
+    position: absolute;
+    top: 22px;
+    right: 22px;
+    z-index: 2
+}
+
 .detail-back:hover {
     background: #fff
 }
@@ -1009,6 +1021,16 @@ img {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden
+}
+
+.store-address {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    line-height: 1.45;
+    overflow-wrap: anywhere
 }
 
 .store-card.compact {
@@ -1471,6 +1493,10 @@ html[data-theme="dark"] .leaflet-control-attribution {
     white-space: nowrap
 }
 
+.store-actions .btn:only-child {
+    flex: 1
+}
+
 .btn-photo {
     border: 1px solid rgba(224, 122, 46, .55);
     background: rgba(224, 122, 46, .1);
@@ -1726,6 +1752,15 @@ html[data-theme="dark"] .store-photo-placeholder {
         min-width: 0;
         padding: 11px 8px;
         font-size: 11px
+    }
+
+    .store-actions .btn:only-child {
+        grid-column: 1/-1
+    }
+
+    .detail-hero-gallery {
+        top: 14px;
+        right: 14px
     }
 
     .store-meta {

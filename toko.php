@@ -40,7 +40,7 @@ $photoMap=loadPlacePhotos('toko',array_column($items,'id'));
         <div class="store-card-content">
           <h3><?= htmlspecialchars($s['nama_toko']) ?></h3>
           <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
-          <p><?= htmlspecialchars($s['alamat']) ?></p>
+          <p class="store-address"><?= htmlspecialchars($s['alamat']) ?></p>
           <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
           <?php if ($priceRange !== ''): ?><p class="store-price">Kisaran harga · <?= htmlspecialchars($priceRange, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
           <?php if ($websiteHost): ?>
