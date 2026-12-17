@@ -45,7 +45,7 @@ Untuk database lama yang belum memiliki kolom kisaran harga UMKM, jalankan migra
 - `index.php`: beranda dengan jumlah destinasi dan toko dari database, pencarian, kategori, kartu populer, dan peta split view
 - `destinasi.php`: pencarian, filter, dan pagination
 - `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Rekomendasi toko dibatasi pada kategori yang relevan untuk wisatawan (kuliner, penginapan, wisata, oleh-oleh, dan kebutuhan praktis) serta mengecualikan toko bangunan, perangkat keras, dan kategori konstruksi. Radius toko maksimal 10 km dan hanya dihitung untuk wisata dengan koordinat terverifikasi; lokasi tanpa koordinat tetap menampilkan rekomendasi area tanpa jarak numerik.
-- `toko.php`: direktori toko dan UMKM dengan foto pratinjau, galeri dari `place_photos`, dan kisaran harga bila tersedia.
+- `toko.php`: direktori toko dan UMKM; tombol Detail membuka modal informasi usaha dengan galeri foto geser dari `place_photos` dan kisaran harga bila tersedia.
 - `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman dengan koordinat valid langsung tampil di direktori dan peta. Kontributor UMKM dapat mengisi kisaran harga produk/layanan. Kontributor juga dapat mengunggah hingga 5 foto JPEG, PNG, atau WebP (maksimal 5 MB per foto), yang disimpan di `storage/photos` dan direferensikan melalui `place_photos`.
 - `api/toko-terdekat.php`: JSON rekomendasi toko dengan Haversine
 - `api/wisata-filter.php`: JSON pencarian destinasi

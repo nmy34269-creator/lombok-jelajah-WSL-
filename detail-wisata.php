@@ -54,7 +54,7 @@ $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
             $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
             $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
             $priceRange = trim((string) ($s['kisaran_harga'] ?? ''));
-            $photoGallery = storePhotoGalleryData($s,$storePhotoMap[(int)$s['id']]??[]);
+            $photoGallery = storePhotoGalleryData($s + ['jam_buka_ringkas' => $operatingHours],$storePhotoMap[(int)$s['id']]??[]);
             $photoJson = json_encode($photoGallery, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
           ?>
             <article class="store-card compact">
@@ -81,7 +81,7 @@ $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
                 </div>
               </div>
               <div class="store-actions">
-                <?php if ($photoGallery['urls']): ?><button class="btn btn-photo store-photo-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>"><span aria-hidden="true">▧</span> Lihat Foto</button><?php endif; ?>
+                <?php if ($photoGallery['urls']): ?><button class="btn btn-photo store-detail-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>">Detail</button><?php endif; ?>
                 <a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="<?= htmlspecialchars(googleMapsDirectionsEmbedUrl($w, $s)) ?>" href="<?= htmlspecialchars(googleMapsStoreDirectionsUrl($w, $s)) ?>">Rute</a>
               </div>
             </article>

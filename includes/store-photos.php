@@ -93,9 +93,27 @@ function storePhotoGalleryData(array $store, ?array $photoUrls = null): array
         $mapsUrl = '';
     }
 
+    $websiteUrl = trim((string) ($store['website'] ?? ''));
+    $websiteScheme = strtolower((string) parse_url($websiteUrl, PHP_URL_SCHEME));
+    if (filter_var($websiteUrl, FILTER_VALIDATE_URL) === false || !in_array($websiteScheme, ['http', 'https'], true)) {
+        $websiteUrl = '';
+    }
+
     return [
         'urls' => $urls,
         'maps_url' => $mapsUrl,
+        'details' => [
+            'category' => trim((string) (($store['kategori'] ?? '') ?: ($store['tipe_toko'] ?? ''))),
+            'address' => trim((string) ($store['alamat'] ?? '')),
+            'phone' => trim((string) ($store['telepon'] ?? '')),
+            'website' => $websiteUrl,
+            'hours' => trim((string) ($store['jam_buka_ringkas'] ?? $store['jam_buka'] ?? '')),
+            'price_range' => trim((string) ($store['kisaran_harga'] ?? '')),
+            'rating' => $store['rating'] ?? null,
+            'review_count' => $store['jumlah_ulasan'] ?? null,
+            'status' => trim((string) ($store['status_bisnis'] ?? '')),
+            'description' => trim((string) ($store['deskripsi'] ?? '')),
+        ],
     ];
 }
 

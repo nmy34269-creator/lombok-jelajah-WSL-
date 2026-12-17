@@ -84,7 +84,7 @@ function storePhotoMarkup(store){
 function storePhotoButton(store){
   const gallery=store.galeri_foto;
   if(!Array.isArray(gallery?.urls)||!gallery.urls.length)return '';
-  return `<button class="btn btn-photo store-photo-trigger" type="button" data-store-name="${escapeAttribute(store.nama_toko||'Toko')}" data-photos="${escapeAttribute(JSON.stringify(gallery))}"><span aria-hidden="true">▧</span> Lihat Foto</button>`;
+  return `<button class="btn btn-photo store-detail-trigger" type="button" data-store-name="${escapeAttribute(store.nama_toko||'Toko')}" data-photos="${escapeAttribute(JSON.stringify(gallery))}">Detail</button>`;
 }
 
 let activePhotoGallery=null;
@@ -101,26 +101,34 @@ function renderStorePhotoGallery(){
   const dialog=document.getElementById('storePhotoDialog');
   if(!dialog||!activePhotoGallery)return;
   const image=dialog.querySelector('.store-photo-dialog-image');
-  const mapsLink=dialog.querySelector('.store-photo-dialog-maps');
   const multiple=activePhotoGallery.urls.length>1;
   dialog.querySelector('.store-photo-dialog-stage').classList.toggle('single-photo',!multiple);
   image.src=activePhotoGallery.urls[activePhotoIndex];
   image.alt=`Foto ${activePhotoGallery.name}`;
   dialog.querySelector('.store-photo-dialog-prev').hidden=!multiple;
   dialog.querySelector('.store-photo-dialog-next').hidden=!multiple;
-  mapsLink.hidden=!activePhotoGallery.mapsUrl;
-  if(!mapsLink.hidden)mapsLink.href=activePhotoGallery.mapsUrl;
+  dialog.querySelector('.store-photo-dialog-counter').textContent=`Foto ${activePhotoIndex+1} dari ${activePhotoGallery.urls.length}`;
 }
 
-function openStorePhotoGallery(trigger){
+function setStoreDetailValue(dialog,key,value){
+  const row=dialog.querySelector(`[data-detail-row="${key}"]`);
+  const text=String(value??'').trim();
+  row.hidden=!text;
+  row.querySelector('dd').textContent=text;
+  return Boolean(text);
+}
+
+function openStoreDetailDialog(trigger){
   let gallery;
   try{
     gallery=JSON.parse(trigger.dataset.photos||'{}');
   }catch(error){
-    console.error('Data galeri foto toko tidak valid.',error);
+    console.error('Data detail toko tidak valid.',error);
     return;
   }
-  if(!Array.isArray(gallery.urls)||!gallery.urls.length)return;
+  if(!Array.isArray(gallery.urls))return;
+  const photoUrls=gallery.urls.filter(isValidPhotoUrl);
+  if(!photoUrls.length)return;
 
   let dialog=document.getElementById('storePhotoDialog');
   if(!dialog){
@@ -128,9 +136,23 @@ function openStorePhotoGallery(trigger){
     dialog.id='storePhotoDialog';
     dialog.className='store-photo-dialog';
     dialog.setAttribute('aria-labelledby','storePhotoDialogTitle');
-    dialog.innerHTML=`<div class="store-photo-dialog-header"><div><span class="eyebrow">Galeri foto</span><h2 id="storePhotoDialogTitle"></h2></div><button class="store-photo-dialog-close" type="button" aria-label="Tutup galeri">&times;</button></div>
-      <div class="store-photo-dialog-stage"><button class="store-photo-dialog-prev" type="button" aria-label="Foto sebelumnya">&lsaquo;</button><img class="store-photo-dialog-image" alt=""><button class="store-photo-dialog-next" type="button" aria-label="Foto berikutnya">&rsaquo;</button></div>
-      <div class="store-photo-dialog-footer"><a class="store-photo-dialog-maps" target="_blank" rel="noopener noreferrer">Buka Google Maps</a></div>`;
+    dialog.innerHTML=`<div class="store-photo-dialog-header"><div><span class="eyebrow">Detail UMKM</span><h2 id="storePhotoDialogTitle"></h2></div><button class="store-photo-dialog-close" type="button" aria-label="Tutup detail">&times;</button></div>
+      <div class="store-detail-dialog-layout">
+        <div class="store-photo-dialog-stage"><button class="store-photo-dialog-prev" type="button" aria-label="Foto sebelumnya">&lsaquo;</button><img class="store-photo-dialog-image" alt=""><button class="store-photo-dialog-next" type="button" aria-label="Foto berikutnya">&rsaquo;</button><span class="store-photo-dialog-counter" aria-live="polite"></span></div>
+        <section class="store-detail-dialog-info" aria-label="Informasi toko">
+          <p class="store-detail-dialog-category" hidden></p>
+          <dl class="store-detail-dialog-list">
+            <div data-detail-row="address"><dt>Alamat</dt><dd></dd></div>
+            <div data-detail-row="phone"><dt>Telepon</dt><dd></dd></div>
+            <div data-detail-row="hours"><dt>Jam operasional</dt><dd></dd></div>
+            <div data-detail-row="price_range"><dt>Kisaran harga</dt><dd></dd></div>
+            <div data-detail-row="rating"><dt>Rating & ulasan</dt><dd></dd></div>
+            <div data-detail-row="status"><dt>Status usaha</dt><dd></dd></div>
+            <div data-detail-row="description"><dt>Deskripsi</dt><dd></dd></div>
+          </dl>
+        </section>
+      </div>
+      <div class="store-photo-dialog-footer"><a class="store-photo-dialog-maps" target="_blank" rel="noopener noreferrer" hidden>Buka di Google Maps</a><a class="store-photo-dialog-website" target="_blank" rel="noopener noreferrer" hidden>Kunjungi website</a></div>`;
     document.body.append(dialog);
     const image=dialog.querySelector('.store-photo-dialog-image');
     dialog.querySelector('.store-photo-dialog-close').addEventListener('click',()=>dialog.close());
@@ -154,15 +176,46 @@ function openStorePhotoGallery(trigger){
     });
   }
 
+  const details=gallery.details&&typeof gallery.details==='object'?gallery.details:{};
+  const category=String(details.category||'').trim();
+  const categoryElement=dialog.querySelector('.store-detail-dialog-category');
+  categoryElement.textContent=category;
+  categoryElement.hidden=!category;
+  let hasDetails=Boolean(category);
+  const rating=details.rating!==null&&details.rating!==undefined&&details.rating!==''&&Number.isFinite(Number(details.rating))
+    ? `★ ${Number(details.rating).toFixed(1)}`
+    : '';
+  const reviewCount=Number(details.review_count);
+  const reviewLabel=Number.isSafeInteger(reviewCount)&&reviewCount>0?`${reviewCount} ulasan`:'';
+  hasDetails=setStoreDetailValue(dialog,'address',details.address)||hasDetails;
+  hasDetails=setStoreDetailValue(dialog,'phone',details.phone)||hasDetails;
+  hasDetails=setStoreDetailValue(dialog,'hours',details.hours)||hasDetails;
+  hasDetails=setStoreDetailValue(dialog,'price_range',details.price_range)||hasDetails;
+  hasDetails=setStoreDetailValue(dialog,'rating',[rating,reviewLabel].filter(Boolean).join(' · '))||hasDetails;
+  hasDetails=setStoreDetailValue(dialog,'status',details.status)||hasDetails;
+  hasDetails=setStoreDetailValue(dialog,'description',details.description)||hasDetails;
+  const detailInfo=dialog.querySelector('.store-detail-dialog-info');
+  detailInfo.hidden=!hasDetails;
+  dialog.querySelector('.store-detail-dialog-layout').classList.toggle('without-details',!hasDetails);
+
+  const mapsLink=dialog.querySelector('.store-photo-dialog-maps');
+  const mapsUrl=typeof gallery.maps_url==='string'&&/^https?:\/\//i.test(gallery.maps_url)?gallery.maps_url:'';
+  mapsLink.hidden=!mapsUrl;
+  if(mapsUrl)mapsLink.href=mapsUrl;
+  const websiteLink=dialog.querySelector('.store-photo-dialog-website');
+  const websiteUrl=typeof details.website==='string'&&/^https?:\/\//i.test(details.website)?details.website:'';
+  websiteLink.hidden=!websiteUrl;
+  if(websiteUrl)websiteLink.href=websiteUrl;
+
   activePhotoGallery={
     name:trigger.dataset.storeName||'Toko',
-    urls:gallery.urls.filter(isValidPhotoUrl),
-    mapsUrl:typeof gallery.maps_url==='string'&&/^https?:\/\//i.test(gallery.maps_url)?gallery.maps_url:''
+    urls:photoUrls,
+    mapsUrl
   };
-  if(!activePhotoGallery.urls.length)return;
   activePhotoIndex=0;
   photoTouchStartX=null;
   dialog.querySelector('#storePhotoDialogTitle').textContent=activePhotoGallery.name;
+  dialog.querySelector('.store-photo-dialog-header .eyebrow').textContent=hasDetails?'Detail UMKM':'Galeri Foto';
   renderStorePhotoGallery();
   dialog.showModal();
 }
@@ -178,8 +231,8 @@ document.addEventListener('keydown',event=>{
 });
 
 document.addEventListener('click',event=>{
-  const trigger=event.target.closest('.store-photo-trigger');
-  if(trigger)openStorePhotoGallery(trigger);
+  const trigger=event.target.closest('.store-detail-trigger,.store-photo-trigger');
+  if(trigger)openStoreDetailDialog(trigger);
 });
 
 function storeWebsiteLink(value){
