@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/store-photos.php';
 
 class SimpleXlsxReader
 {
@@ -65,6 +66,20 @@ function byName(array $row, array $map, array $names, $default = null)
     return $default;
 }
 
+function photoUrlsFromRow(array $row, array $map): array
+{
+    $urls = [];
+    foreach ($map as $name => $column) {
+        if (
+            preg_match('/(?:^|_)(?:photos?|images?)(?:_|$)/', $name)
+            && !preg_match('/(?:photos?|images?)_count$/', $name)
+        ) {
+            $urls = array_merge($urls, extractPhotoUrls($row[$column] ?? ''));
+        }
+    }
+    return array_values(array_unique($urls));
+}
+
 function decimalOrNull($value): ?float
 {
     $value = str_replace(',', '.', trim((string) $value));
@@ -89,13 +104,19 @@ $root = dirname(__DIR__);
 $result = ['wisata' => 0, 'toko' => 0, 'errors' => []];
 
 try {
+    $pdo->exec("DELETE pp FROM place_photos pp
+                INNER JOIN wisata w ON w.id = pp.place_id AND pp.place_type = 'wisata'
+                WHERE w.sumber_data <> 'pengguna'");
     $pdo->exec("DELETE FROM wisata WHERE sumber_data <> 'pengguna'");
     $wisataRows = (new SimpleXlsxReader($root . '/tempat_wisata_lombok.xlsx'))->rows();
     $wisataMap = columnLetterMap($wisataRows[0] ?? []);
     $wisataInsert = $pdo->prepare("INSERT INTO wisata
       (sumber_data,no_urut,nama_wisata,kategori,kelompok_kategori,desa_kelurahan,kecamatan,kabupaten_kota,
-       alamat_lengkap,jam_operasional,daya_tarik,lintang,bujur,link_gmaps,url_gmaps,harga_tiket,gambar_url)
-      VALUES ('excel',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+       alamat_lengkap,jam_operasional,daya_tarik,lintang,bujur,link_gmaps,url_gmaps,harga_tiket)
+      VALUES ('excel',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    $photoInsert = $pdo->prepare(
+        'INSERT INTO place_photos (place_type, place_id, photo_url) VALUES (?, ?, ?)'
+    );
     foreach (array_slice($wisataRows, 1) as $row) {
         $nama = byName($row, $wisataMap, ['Nama Destinasi Wisata']);
         if (!$nama) continue;
@@ -105,7 +126,6 @@ try {
         if (!$lat && !$lon) [$lat, $lon] = coordsFromGoogleUrl($url);
         $kategori = (string) byName($row, $wisataMap, ['Kategori'], '');
         $kelompok = (string) byName($row, $wisataMap, ['Kelompok Kategori'], '');
-        $gambar = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80';
         $wisataInsert->execute([
             intOrNull(byName($row, $wisataMap, ['No'])),
             $nama, $kelompok ?: $kategori, $kelompok,
@@ -119,31 +139,30 @@ try {
             byName($row, $wisataMap, ['Link Google Maps']),
             $url,
             byName($row, $wisataMap, ['Harga Tiket Masuk (jika diketahui)']),
-            $gambar
         ]);
+        $wisataId = (int) $pdo->lastInsertId();
+        foreach (photoUrlsFromRow($row, $wisataMap) as $photoUrl) {
+            $photoInsert->execute(['wisata', $wisataId, $photoUrl]);
+        }
         $result['wisata']++;
     }
 
+    $pdo->exec("DELETE pp FROM place_photos pp
+                INNER JOIN toko t ON t.id = pp.place_id AND pp.place_type = 'toko'
+                WHERE t.sumber_data <> 'pengguna'");
     $pdo->exec("DELETE FROM toko WHERE sumber_data <> 'pengguna'");
     $tokoRows = (new SimpleXlsxReader($root . '/data_toko_dilombok.xlsx'))->rows();
     $tokoMap = columnLetterMap($tokoRows[0] ?? []);
     $tokoInsert = $pdo->prepare("INSERT INTO toko
       (sumber_data,query_pencarian,nama_toko,subtypes,kategori,tipe_toko,telepon,website,alamat,jalan,
        kota_kabupaten,kecamatan_area,provinsi,kode_pos,negara,lintang,bujur,rating,jumlah_ulasan,
-       status_bisnis,jam_buka,deskripsi,foto_url,link_gmaps,place_id,raw_json)
-      VALUES ('excel',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+       status_bisnis,jam_buka,deskripsi,link_gmaps,place_id)
+      VALUES ('excel',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     foreach (array_slice($tokoRows, 1) as $row) {
-        $headerNames = $tokoRows[0];
-        $raw = [];
-        foreach ($row as $column => $value) {
-            $title = $headerNames[$column] ?? $column;
-            $raw[$title] = $value;
-        }
         $nama = byName($row, $tokoMap, ['name']);
         $lat = decimalOrNull(byName($row, $tokoMap, ['latitude']));
         $lon = decimalOrNull(byName($row, $tokoMap, ['longitude']));
         if (!$nama || !$lat || !$lon) continue;
-        $foto = byName($row, $tokoMap, ['photo'], '');
         $tokoInsert->execute([
             byName($row, $tokoMap, ['query']),
             $nama,
@@ -165,11 +184,13 @@ try {
             byName($row, $tokoMap, ['business_status']),
             byName($row, $tokoMap, ['working_hours_csv_compatible']),
             byName($row, $tokoMap, ['description']),
-            $foto,
             byName($row, $tokoMap, ['location_link']),
             byName($row, $tokoMap, ['place_id']),
-            json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         ]);
+        $storeId = (int) $pdo->lastInsertId();
+        foreach (photoUrlsFromRow($row, $tokoMap) as $photoUrl) {
+            $photoInsert->execute(['toko', $storeId, $photoUrl]);
+        }
         $result['toko']++;
     }
 } catch (Throwable $e) {

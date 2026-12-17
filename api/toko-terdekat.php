@@ -29,9 +29,10 @@ if ($category !== '') {
 }
 $stores = db()->prepare($sql); $stores->execute($params);
 $storeRows = $stores->fetchAll();
+$photoMap = loadPlacePhotos('toko', array_column($storeRows, 'id'));
 foreach ($storeRows as &$store) {
     $store['jam_buka_ringkas'] = formatStoreOperatingHours((string) ($store['jam_buka'] ?? ''));
-    $store['galeri_foto'] = storePhotoGalleryData($store);
+    $store['galeri_foto'] = storePhotoGalleryData($store, $photoMap[(int) $store['id']] ?? []);
 }
 unset($store);
 if ($lat === false || $lon === false || $lat === null || $lon === null) {

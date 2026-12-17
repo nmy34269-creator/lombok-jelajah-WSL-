@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/store-photos.php';
 
 session_start();
 $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
@@ -15,6 +16,7 @@ $old = [
     'alamat' => '',
     'jam_operasional' => '',
     'jam_buka' => '',
+    'kisaran_harga' => '',
     'harga_tiket' => '',
     'telepon' => '',
     'website_url' => '',
@@ -49,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $alamat = $old['alamat'];
         $operatingHours = $old['jam_operasional'];
         $storeOperatingHours = $old['jam_buka'];
+        $storePriceRange = $old['kisaran_harga'];
         $ticketPrice = $old['harga_tiket'];
         $telepon = $old['telepon'];
         $websiteUrl = $old['website_url'];
@@ -57,6 +60,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mapUrl = $old['url_gmaps'];
         $latitudeRaw = $old['lintang'];
         $longitudeRaw = $old['bujur'];
+        $validatedPhotos = [];
+        try {
+            $validatedPhotos = validateUploadedPhotos($_FILES['photos'] ?? []);
+        } catch (RuntimeException $exception) {
+            $errors[] = $exception->getMessage();
+        }
 
         if (!in_array($jenis, ['wisata', 'toko'], true)) $errors[] = 'Pilih jenis data yang valid.';
         if ($nama === '' || mb_strlen($nama) > 255) $errors[] = 'Nama wajib diisi dan maksimal 255 karakter.';
@@ -66,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($alamat === '') $errors[] = 'Alamat wajib diisi.';
         if ($jenis === 'wisata' && mb_strlen($operatingHours) > 150) $errors[] = 'Jam operasional maksimal 150 karakter.';
         if ($jenis === 'toko' && mb_strlen($storeOperatingHours) > 500) $errors[] = 'Jam operasional toko maksimal 500 karakter.';
+        if ($jenis === 'toko' && mb_strlen($storePriceRange) > 150) $errors[] = 'Kisaran harga UMKM maksimal 150 karakter.';
         if ($jenis === 'wisata' && mb_strlen($ticketPrice) > 150) $errors[] = 'Informasi harga tiket maksimal 150 karakter.';
         if (mb_strlen($telepon) > 50) $errors[] = 'Nomor telepon maksimal 50 karakter.';
         if ($jenis === 'toko' && $websiteUrl !== '') {
@@ -130,6 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($duplicate->fetchColumn()) {
                     $errors[] = 'Lokasi dengan nama dan koordinat yang sama sudah terdaftar.';
                 } else {
+                    $uploadedPhotos = [];
+                    db()->beginTransaction();
                     if ($jenis === 'wisata') {
                         $insert = db()->prepare(
                             "INSERT INTO wisata (sumber_data,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,jam_operasional,lintang,bujur,link_gmaps,url_gmaps,harga_tiket)
@@ -150,8 +162,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ]);
                     } else {
                         $insert = db()->prepare(
-                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,jam_buka,link_gmaps)
-                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,jam_buka,kisaran_harga,link_gmaps)
+                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
                             'Kiriman pengguna',
@@ -169,8 +181,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $ratingValue,
                             $reviewCountValue,
                             $storeOperatingHours !== '' ? $storeOperatingHours : null,
+                            $storePriceRange !== '' ? $storePriceRange : null,
                             $mapUrl ?: null,
                         ]);
+                    }
+
+                    try {
+                        $uploadedPhotos = moveUploadedPhotos($validatedPhotos);
+                        $photoInsert = db()->prepare(
+                            'INSERT INTO place_photos (place_type, place_id, photo_url) VALUES (?, ?, ?)'
+                        );
+                        $placeId = (int) db()->lastInsertId();
+                        foreach ($uploadedPhotos as $photo) {
+                            $photoInsert->execute([$jenis, $placeId, $photo['url']]);
+                        }
+                        db()->commit();
+                    } catch (RuntimeException $exception) {
+                        if (db()->inTransaction()) {
+                            db()->rollBack();
+                        }
+                        foreach ($uploadedPhotos as $photo) {
+                            if (is_file($photo['path']) && !unlink($photo['path'])) {
+                                error_log('Unable to remove photo after failed submission: ' . $photo['path']);
+                            }
+                        }
+                        throw $exception;
                     }
 
                     session_regenerate_id(true);
@@ -180,7 +215,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: index.php#map-section', true, 303);
                     exit;
                 }
+            } catch (RuntimeException $exception) {
+                $errors[] = $exception->getMessage();
             } catch (PDOException $exception) {
+                if (db()->inTransaction()) {
+                    db()->rollBack();
+                }
+                foreach ($uploadedPhotos ?? [] as $photo) {
+                    if (is_file($photo['path']) && !unlink($photo['path'])) {
+                        error_log('Unable to remove photo after failed submission: ' . $photo['path']);
+                    }
+                }
                 error_log('Submission insert failed: ' . $exception->getMessage());
                 $errors[] = 'Data gagal disimpan. Periksa kembali isian dan coba lagi.';
             }
@@ -204,7 +249,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
       <ul><?php foreach ($errors as $error): ?><li><?= $escape($error) ?></li><?php endforeach; ?></ul>
     </div>
   <?php endif; ?>
-  <form class="submission-form" method="post" action="tambah-data.php">
+  <form class="submission-form" method="post" action="tambah-data.php" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token']) ?>">
     <div class="honeypot" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
     <label>Jenis data
@@ -225,6 +270,10 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     <label>Alamat <span aria-hidden="true">*</span>
       <textarea name="alamat" rows="3" required><?= $escape($old['alamat']) ?></textarea>
     </label>
+    <label>Foto tempat (opsional)
+      <input name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      <small>Pilih hingga 5 foto JPEG, PNG, atau WebP. Maksimal 5 MB per foto.</small>
+    </label>
     <label data-wisata-only>Jam operasional (opsional)
       <input name="jam_operasional" maxlength="150" value="<?= $escape($old['jam_operasional']) ?>" placeholder="Contoh: Setiap hari, 08.00-17.00">
     </label>
@@ -233,6 +282,9 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     </label>
     <label data-store-only>Jam operasional toko (opsional)
       <input name="jam_buka" maxlength="500" value="<?= $escape($old['jam_buka']) ?>" placeholder="Contoh: Senin-Jumat, 08.00-17.00">
+    </label>
+    <label data-store-only>Kisaran harga produk/layanan (opsional)
+      <input name="kisaran_harga" maxlength="150" value="<?= $escape($old['kisaran_harga']) ?>" placeholder="Contoh: Rp 10.000-50.000">
     </label>
     <label data-store-only>Telepon (khusus toko/UMKM)
       <input name="telepon" maxlength="50" value="<?= $escape($old['telepon']) ?>" inputmode="tel">

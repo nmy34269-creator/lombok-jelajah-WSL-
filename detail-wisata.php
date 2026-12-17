@@ -7,6 +7,10 @@ require_once 'includes/store-photos.php';
 $id=(int)($_GET['id']??0);
 $stmt=db()->prepare('SELECT * FROM wisata WHERE id=?');$stmt->execute([$id]);$w=$stmt->fetch();
 if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
+$wisataPhotos=loadPlacePhotos('wisata',[(int)$w['id']]);
+$wisataGallery=storePhotoGalleryData([],$wisataPhotos[(int)$w['id']]??[]);
+$wisataPhoto=$wisataGallery['urls'][0]??'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80';
+$wisataPhotoJson=json_encode($wisataGallery,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);
 $pageTitle=$w['nama_wisata'];include 'includes/header.php';
 $storeCategoryRows=db()->query("SELECT tipe_toko,kategori,subtypes,nama_toko FROM toko WHERE tipe_toko IS NOT NULL AND tipe_toko<>'' ORDER BY tipe_toko")->fetchAll();
 $storeCategories=[];
@@ -16,11 +20,12 @@ $stores=[];$nearest=[];$radiusMaxKm=10.0;
 if($w['lintang']&&$w['bujur']){$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=nearestStores((float)$w['lintang'],(float)$w['bujur'],$stores,$radiusMaxKm,5);}
 else{$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=storesByArea($stores,(string)$w['kecamatan'],(string)$w['kabupaten_kota'],5);$areaLabel=$w['kecamatan']?'Kecamatan '.$w['kecamatan']:'Area '.$w['kabupaten_kota'];foreach($nearest as &$store)$store['jarak_label']=$areaLabel;unset($store);}
 $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
+$storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
 ?>
 <main class="detail-main">
-  <section class="detail-hero" style="background-image:linear-gradient(90deg,rgba(18,39,30,.82),rgba(18,39,30,.15)),url('<?= htmlspecialchars($w['gambar_url']?:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80') ?>')">
+  <section class="detail-hero" style="background-image:linear-gradient(90deg,rgba(18,39,30,.82),rgba(18,39,30,.15)),url('<?= htmlspecialchars($wisataPhoto,ENT_QUOTES,'UTF-8') ?>')">
     <a class="detail-back" href="destinasi.php" aria-label="Kembali ke halaman sebelumnya"><span class="detail-back-icon" aria-hidden="true">&larr;</span><span class="detail-back-label">Kembali</span></a>
-    <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p></div>
+    <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p><?php if($wisataGallery['urls']): ?><button class="btn btn-primary store-photo-trigger" type="button" data-store-name="<?= htmlspecialchars($w['nama_wisata'],ENT_QUOTES,'UTF-8') ?>" data-photos="<?= htmlspecialchars($wisataPhotoJson,ENT_QUOTES,'UTF-8') ?>">Lihat <?= count($wisataGallery['urls']) ?> foto</button><?php endif;?></div>
   </section>
   <div class="detail-layout">
     <div class="detail-content">
@@ -47,7 +52,8 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
                 : '';
             $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
             $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
-            $photoGallery = storePhotoGalleryData($s);
+            $priceRange = trim((string) ($s['kisaran_harga'] ?? ''));
+            $photoGallery = storePhotoGalleryData($s,$storePhotoMap[(int)$s['id']]??[]);
             $photoJson = json_encode($photoGallery, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
           ?>
             <article class="store-card compact">
@@ -66,6 +72,7 @@ $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
                 <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
                 <p><?= htmlspecialchars($s['alamat']) ?></p>
                 <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                <?php if ($priceRange !== ''): ?><p class="store-price">Kisaran harga · <?= htmlspecialchars($priceRange, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                 <?php if ($websiteHost): ?><p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p><?php endif; ?>
                 <div class="store-meta">
                   <?php if ($s['rating'] !== null): ?><span>★ <?= number_format((float) $s['rating'], 1) ?></span><?php else: ?><span>Belum dinilai</span><?php endif; ?>

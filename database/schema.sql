@@ -1,6 +1,7 @@
 CREATE DATABASE IF NOT EXISTS lombok_wisata CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE lombok_wisata;
 
+DROP TABLE IF EXISTS place_photos;
 DROP TABLE IF EXISTS toko;
 DROP TABLE IF EXISTS wisata;
 
@@ -22,7 +23,6 @@ CREATE TABLE wisata (
   link_gmaps VARCHAR(255) NULL,
   url_gmaps TEXT NULL,
   harga_tiket VARCHAR(150) NULL,
-  gambar_url TEXT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_wisata_coords (lintang, bujur),
   INDEX idx_wisata_kab (kabupaten_kota),
@@ -52,12 +52,20 @@ CREATE TABLE toko (
   jumlah_ulasan INT NULL,
   status_bisnis VARCHAR(50) NULL,
   jam_buka TEXT NULL,
+  kisaran_harga VARCHAR(150) NULL,
   deskripsi TEXT NULL,
-  foto_url TEXT NULL,
   link_gmaps TEXT NULL,
   place_id VARCHAR(150) NULL,
-  raw_json LONGTEXT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_toko_coords (lintang, bujur),
   INDEX idx_toko_kat (kategori)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE place_photos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  place_type ENUM('wisata', 'toko') NOT NULL,
+  place_id INT NOT NULL,
+  photo_url VARCHAR(2048) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_place_photos_place (place_type, place_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -2,6 +2,7 @@
 require_once 'includes/db.php';
 require_once 'includes/haversine.php';
 require_once 'includes/operating-hours.php';
+require_once 'includes/store-photos.php';
 session_start();
 $submissionNotice = (string) ($_SESSION['submission_success'] ?? '');
 unset($_SESSION['submission_success']);
@@ -9,10 +10,11 @@ $pageTitle = 'Beranda';
 include 'includes/header.php';
 
 $popular = db()->query("SELECT * FROM wisata ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT 8")->fetchAll();
+$popularPhotos = loadPlacePhotos('wisata', array_column($popular, 'id'));
 $kabupatens = db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori = db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
 $mapItems = db()->query("SELECT id,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,kecamatan,alamat_lengkap,daya_tarik,lintang,bujur FROM wisata WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut,id")->fetchAll();
-$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website,jam_buka FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
+$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website,jam_buka,kisaran_harga FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
 foreach ($mapStores as &$store) {
     $store['jam_buka_ringkas'] = formatStoreOperatingHours((string) ($store['jam_buka'] ?? ''));
 }
@@ -53,9 +55,10 @@ $storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko")->fetchColumn();
     <div class="section-heading"><div><span class="eyebrow">Pilihan untukmu</span><h2>Destinasi Populer</h2></div><a class="text-link" href="destinasi.php">Lihat semua &rarr;</a></div>
     <div class="card-grid">
       <?php foreach ($popular as $w): ?>
+        <?php $photoUrl = $popularPhotos[(int) $w['id']][0] ?? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'; ?>
         <article class="destination-card">
           <a href="detail-wisata.php?id=<?= (int)$w['id'] ?>" class="card-image">
-            <img src="<?= htmlspecialchars($w['gambar_url'] ?: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>">
+            <img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>">
             <span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori'] ?: $w['kategori']) ?></span>
           </a>
           <div class="card-body">

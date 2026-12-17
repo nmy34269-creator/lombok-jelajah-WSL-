@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/db.php';
+require_once 'includes/store-photos.php';
 $pageTitle = 'Eksplorasi Destinasi';
 include 'includes/header.php';
 $q = trim((string)($_GET['q'] ?? ''));
@@ -14,6 +15,7 @@ $whereSql=$where?' WHERE '.implode(' AND ', $where):'';
 $count=db()->prepare("SELECT COUNT(*) FROM wisata".$whereSql);$count->execute($params);$total=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($total/$perPage));$page=min($requestedPage,$pages);$offset=($page-1)*$perPage;
 $stmt=db()->prepare("SELECT * FROM wisata".$whereSql." ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT $perPage OFFSET $offset");$stmt->execute($params);$items=$stmt->fetchAll();
+$photoMap = loadPlacePhotos('wisata', array_column($items, 'id'));
 $kabupatens=db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
 ?>
@@ -28,7 +30,8 @@ $kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelom
   <p class="result-count"><?= $total ?> destinasi ditemukan</p>
   <div class="card-grid">
     <?php foreach($items as$w): ?>
-      <article class="destination-card"><a class="card-image" href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><img src="<?= htmlspecialchars($w['gambar_url'] ?: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>"><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span></a><div class="card-body"><p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p><h3><a href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3></div></article>
+      <?php $photoUrl = $photoMap[(int) $w['id']][0] ?? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'; ?>
+      <article class="destination-card"><a class="card-image" href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>"><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span></a><div class="card-body"><p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p><h3><a href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3></div></article>
     <?php endforeach;?>
   </div>
   <?php if($pages>1):

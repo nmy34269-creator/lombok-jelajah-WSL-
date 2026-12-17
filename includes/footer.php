@@ -6,6 +6,6 @@
     <div class="footer-links"><a href="destinasi.php">Semua Destinasi</a><a href="toko.php">Toko & UMKM</a><a href="tambah-data.php">Tambah Tempat/Lokasi</a></div>
   </footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="assets/js/app.js?v=<?= filemtime(__DIR__ . '/../assets/js/app.js') ?>"></script>
 </body>
 </html>

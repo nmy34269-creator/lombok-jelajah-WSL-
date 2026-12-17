@@ -9,6 +9,7 @@ $where=$q?' WHERE (nama_toko LIKE ? OR kategori LIKE ? OR alamat LIKE ?)':'';$pa
 $count=db()->prepare('SELECT COUNT(*) FROM toko'.$where);$count->execute($params);$total=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($total/$per));$page=min($requestedPage,$pages);$offset=($page-1)*$per;
 $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_toko ASC LIMIT '.$per.' OFFSET '.$offset);$stmt->execute($params);$items=$stmt->fetchAll();
+$photoMap=loadPlacePhotos('toko',array_column($items,'id'));
 ?>
 <main class="inner-main">
   <section class="page-hero"><span class="eyebrow">Dukung usaha lokal</span><h1>Toko & UMKM Lokal</h1></section>
@@ -24,7 +25,8 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
           : '';
       $websiteName = preg_replace('/^www\./i', '', (string) $websiteHost);
       $operatingHours = formatStoreOperatingHours((string) ($s['jam_buka'] ?? ''));
-      $photoGallery = storePhotoGalleryData($s);
+      $priceRange = trim((string) ($s['kisaran_harga'] ?? ''));
+      $photoGallery = storePhotoGalleryData($s,$photoMap[(int)$s['id']]??[]);
       $photoJson = json_encode($photoGallery, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
     ?>
       <article class="store-card">
@@ -40,6 +42,7 @@ $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_tok
           <p class="store-category"><?= htmlspecialchars($s['kategori'] ?: $s['tipe_toko']) ?></p>
           <p><?= htmlspecialchars($s['alamat']) ?></p>
           <?php if ($operatingHours !== ''): ?><p class="store-hours">Jam operasional · <?= htmlspecialchars($operatingHours, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+          <?php if ($priceRange !== ''): ?><p class="store-price">Kisaran harga · <?= htmlspecialchars($priceRange, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
           <?php if ($websiteHost): ?>
             <p><a class="text-link store-website" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($websiteUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($websiteName) ?></a></p>
           <?php endif; ?>

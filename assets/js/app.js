@@ -33,6 +33,11 @@ function escapeAttribute(value){
   return String(value??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+function isValidPhotoUrl(value){
+  return typeof value==='string'
+    && (/^https?:\/\//i.test(value)||/^\/(?:[A-Za-z0-9._-]+\/)*storage\/photos\/[a-f0-9]{32}\.(?:jpg|png|webp)$/i.test(value));
+}
+
 document.querySelector('.detail-back')?.addEventListener('click',event=>{
   if(document.referrer.startsWith(`${window.location.origin}/`)){
     event.preventDefault();
@@ -52,6 +57,11 @@ function storeReviewLabel(store){
 function storeHoursMarkup(store){
   const hours=String(store.jam_buka_ringkas||'').trim();
   return hours?`<p class="store-hours">Jam operasional · ${escapeHtml(hours)}</p>`:'';
+}
+
+function storePriceMarkup(store){
+  const priceRange=String(store.kisaran_harga||'').trim();
+  return priceRange?`<p class="store-price">Kisaran harga · ${escapeHtml(priceRange)}</p>`:'';
 }
 
 function storePhotoMarkup(store){
@@ -108,7 +118,7 @@ function openStorePhotoGallery(trigger){
     dialog.id='storePhotoDialog';
     dialog.className='store-photo-dialog';
     dialog.setAttribute('aria-labelledby','storePhotoDialogTitle');
-    dialog.innerHTML=`<div class="store-photo-dialog-header"><div><span class="eyebrow">Galeri toko</span><h2 id="storePhotoDialogTitle"></h2></div><button class="store-photo-dialog-close" type="button" aria-label="Tutup galeri">&times;</button></div>
+    dialog.innerHTML=`<div class="store-photo-dialog-header"><div><span class="eyebrow">Galeri foto</span><h2 id="storePhotoDialogTitle"></h2></div><button class="store-photo-dialog-close" type="button" aria-label="Tutup galeri">&times;</button></div>
       <div class="store-photo-dialog-stage"><button class="store-photo-dialog-prev" type="button" aria-label="Foto sebelumnya">&lsaquo;</button><img class="store-photo-dialog-image" alt=""><button class="store-photo-dialog-next" type="button" aria-label="Foto berikutnya">&rsaquo;</button></div>
       <div class="store-photo-dialog-footer"><a class="store-photo-dialog-maps" target="_blank" rel="noopener noreferrer">Buka Google Maps</a></div>`;
     document.body.append(dialog);
@@ -136,7 +146,7 @@ function openStorePhotoGallery(trigger){
 
   activePhotoGallery={
     name:trigger.dataset.storeName||'Toko',
-    urls:gallery.urls.filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)),
+    urls:gallery.urls.filter(isValidPhotoUrl),
     mapsUrl:typeof gallery.maps_url==='string'&&/^https?:\/\//i.test(gallery.maps_url)?gallery.maps_url:''
   };
   if(!activePhotoGallery.urls.length)return;
@@ -248,7 +258,7 @@ async function loadMapPanel(w){
     panel.innerHTML=`<span class="eyebrow">${escapeHtml(w.kabupaten_kota||'Lombok')}</span>
       <h3>${escapeHtml(w.nama_wisata)}</h3>
       <p>${escapeHtml((w.daya_tarik||'').slice(0,140))}</p>
-      ${(data.results||[]).slice(0,3).map(s=>`<div class="top-store"><strong>${escapeHtml(s.nama_toko)}</strong><br>${escapeHtml(s.jarak_label)} · ${escapeHtml(s.kategori||s.tipe_toko||'Toko')}<br>${escapeHtml(storeRatingLabel(s))} · ${escapeHtml(storeReviewLabel(s))}${storeHoursMarkup(s)}</div>`).join('')}
+      ${(data.results||[]).slice(0,3).map(s=>`<div class="top-store"><strong>${escapeHtml(s.nama_toko)}</strong><br>${escapeHtml(s.jarak_label)} · ${escapeHtml(s.kategori||s.tipe_toko||'Toko')}<br>${escapeHtml(storeRatingLabel(s))} · ${escapeHtml(storeReviewLabel(s))}${storeHoursMarkup(s)}${storePriceMarkup(s)}</div>`).join('')}
       <a class="text-link" href="detail-wisata.php?id=${w.id}">Lihat detail &rarr;</a>`;
   }
 }
@@ -265,6 +275,7 @@ function loadStoreMapPanel(store){
     <p>${escapeHtml(location||'Alamat belum tersedia')}</p>
     <p>${escapeHtml(storeRatingLabel(store))} · ${escapeHtml(storeReviewLabel(store))}</p>
     ${storeHoursMarkup(store)}
+    ${storePriceMarkup(store)}
     ${websiteLink?`<p>${websiteLink}</p>`:''}
     <a class="text-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${query}">Buka lokasi di Google Maps &rarr;</a>`;
 }
@@ -291,7 +302,7 @@ async function refreshStores(){
     list.innerHTML=(data.results||[]).map(s=>{
       const websiteLink=storeWebsiteLink(s.website);
       const distance=String(s.jarak_label||'').trim();
-      return `<article class="store-card compact">${storePhotoMarkup(s)}<div class="store-card-content"><div class="store-card-heading"><h3>${escapeHtml(s.nama_toko)}</h3>${distance?`<span class="store-distance">${escapeHtml(distance)}</span>`:''}</div><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p>${storeHoursMarkup(s)}${websiteLink?`<p>${websiteLink}</p>`:''}<div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><span>${escapeHtml(storeReviewLabel(s))}</span></div></div><div class="store-actions">${storePhotoButton(s)}<a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></div></article>`;
+      return `<article class="store-card compact">${storePhotoMarkup(s)}<div class="store-card-content"><div class="store-card-heading"><h3>${escapeHtml(s.nama_toko)}</h3>${distance?`<span class="store-distance">${escapeHtml(distance)}</span>`:''}</div><p class="store-category">${escapeHtml(s.kategori||s.tipe_toko||'Toko')}</p><p>${escapeHtml(s.alamat||'-')}</p>${storeHoursMarkup(s)}${storePriceMarkup(s)}${websiteLink?`<p>${websiteLink}</p>`:''}<div class="store-meta"><span>${escapeHtml(storeRatingLabel(s))}</span><span>${escapeHtml(storeReviewLabel(s))}</span></div></div><div class="store-actions">${storePhotoButton(s)}<a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="${escapeHtml(googleDirectionsEmbedUrl(wisata,s))}" href="${escapeHtml(googleStoreDirectionsUrl(wisata,s))}">Rute</a></div></article>`;
     }).join('')||'<p>Tidak ada toko dalam radius atau area yang dipilih.</p>';
   }
 }

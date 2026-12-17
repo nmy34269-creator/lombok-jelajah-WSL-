@@ -1478,10 +1478,10 @@ html[data-theme="dark"] .leaflet-control-attribution {
 }
 
 .store-photo-dialog {
-    width: min(760px, calc(100% - 32px));
-    max-width: 760px;
+    width: min(720px, calc(100% - 32px));
+    max-width: 720px;
     max-height: min(90vh, 900px);
-    padding: 22px;
+    padding: clamp(16px, 3vw, 22px);
     border: 1px solid var(--line);
     border-radius: 20px;
     background: var(--sand);
@@ -1511,48 +1511,73 @@ html[data-theme="dark"] .leaflet-control-attribution {
 }
 
 .store-photo-dialog-close {
+    flex: 0 0 40px;
     width: 40px;
     height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
     border: 1px solid var(--line);
     border-radius: 50%;
     background: var(--white);
     color: var(--charcoal);
     font-size: 24px;
+    line-height: 1;
     cursor: pointer
 }
 
 .store-photo-dialog-stage {
-    min-height: 320px;
-    max-height: 65vh;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    position: relative;
+    min-height: 0;
+    max-height: min(55vh, 480px);
+    display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 18px 0 12px
+    justify-content: center;
+    margin: 14px 0 10px
 }
 
 .store-photo-dialog-image {
-    width: 100%;
-    height: min(55vh, 480px);
-    max-height: 55vh;
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(55vh, 480px);
     object-fit: contain;
     border-radius: 12px;
     touch-action: pan-y
 }
 
-.store-photo-dialog-stage.single-photo {
-    grid-template-columns: minmax(0, 1fr)
+.store-photo-dialog-stage button {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    padding: 0 0 3px;
+    border: 1px solid rgba(255, 255, 255, .48);
+    border-radius: 50%;
+    background: rgba(18, 24, 39, .72);
+    color: #fff;
+    font: 400 32px/1 Arial, sans-serif;
+    cursor: pointer;
+    transform: translateY(-50%);
+    backdrop-filter: blur(6px);
+    transition: background .18s ease, border-color .18s ease
 }
 
-.store-photo-dialog-stage button {
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: var(--white);
-    color: var(--charcoal);
-    font-size: 28px;
-    cursor: pointer
+.store-photo-dialog-stage button:hover {
+    border-color: var(--orange);
+    background: var(--orange)
+}
+
+.store-photo-dialog-prev {
+    left: 12px
+}
+
+.store-photo-dialog-next {
+    right: 12px
 }
 
 .store-photo-dialog-stage button[hidden] {
@@ -1718,17 +1743,21 @@ html[data-theme="dark"] .store-photo-placeholder {
     }
 
     .store-photo-dialog-stage {
-        grid-template-columns: 34px minmax(0, 1fr) 34px;
-        gap: 4px
-    }
-
-    .store-photo-dialog-stage.single-photo {
-        grid-template-columns: minmax(0, 1fr)
+        margin: 12px 0 8px
     }
 
     .store-photo-dialog-stage button {
-        width: 32px;
-        height: 32px
+        width: 36px;
+        height: 36px;
+        font-size: 28px
+    }
+
+    .store-photo-dialog-prev {
+        left: 8px
+    }
+
+    .store-photo-dialog-next {
+        right: 8px
     }
 }
 
