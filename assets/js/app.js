@@ -83,7 +83,7 @@ function storePhotoMarkup(store){
 
 function storePhotoButton(store){
   const gallery=store.galeri_foto;
-  if(!Array.isArray(gallery?.urls)||!gallery.urls.length)return '';
+  if(!Array.isArray(gallery?.urls))return '';
   return `<button class="btn btn-photo store-detail-trigger" type="button" data-store-name="${escapeAttribute(store.nama_toko||'Toko')}" data-photos="${escapeAttribute(JSON.stringify(gallery))}">Detail</button>`;
 }
 
@@ -101,6 +101,7 @@ function renderStorePhotoGallery(){
   const dialog=document.getElementById('storePhotoDialog');
   if(!dialog||!activePhotoGallery)return;
   const image=dialog.querySelector('.store-photo-dialog-image');
+  if(!activePhotoGallery.urls.length)return;
   const multiple=activePhotoGallery.urls.length>1;
   dialog.querySelector('.store-photo-dialog-stage').classList.toggle('single-photo',!multiple);
   image.src=activePhotoGallery.urls[activePhotoIndex];
@@ -128,7 +129,6 @@ function openStoreDetailDialog(trigger){
   }
   if(!Array.isArray(gallery.urls))return;
   const photoUrls=gallery.urls.filter(isValidPhotoUrl);
-  if(!photoUrls.length)return;
 
   let dialog=document.getElementById('storePhotoDialog');
   if(!dialog){
@@ -141,6 +141,7 @@ function openStoreDetailDialog(trigger){
         <div class="store-photo-dialog-stage"><button class="store-photo-dialog-prev" type="button" aria-label="Foto sebelumnya">&lsaquo;</button><img class="store-photo-dialog-image" alt=""><button class="store-photo-dialog-next" type="button" aria-label="Foto berikutnya">&rsaquo;</button><span class="store-photo-dialog-counter" aria-live="polite"></span></div>
         <section class="store-detail-dialog-info" aria-label="Informasi toko">
           <p class="store-detail-dialog-category" hidden></p>
+          <p class="store-detail-dialog-empty" hidden>Informasi tambahan belum tersedia.</p>
           <dl class="store-detail-dialog-list">
             <div data-detail-row="address"><dt>Alamat</dt><dd></dd></div>
             <div data-detail-row="phone"><dt>Telepon</dt><dd></dd></div>
@@ -195,8 +196,15 @@ function openStoreDetailDialog(trigger){
   hasDetails=setStoreDetailValue(dialog,'status',details.status)||hasDetails;
   hasDetails=setStoreDetailValue(dialog,'description',details.description)||hasDetails;
   const detailInfo=dialog.querySelector('.store-detail-dialog-info');
-  detailInfo.hidden=!hasDetails;
-  dialog.querySelector('.store-detail-dialog-layout').classList.toggle('without-details',!hasDetails);
+  detailInfo.hidden=false;
+  detailInfo.querySelector('.store-detail-dialog-empty').hidden=hasDetails;
+  detailInfo.querySelector('.store-detail-dialog-list').hidden=!hasDetails;
+  const hasPhotos=photoUrls.length>0;
+  const layout=dialog.querySelector('.store-detail-dialog-layout');
+  layout.classList.toggle('without-details',!hasDetails);
+  layout.classList.toggle('without-photos',!hasPhotos);
+  const stage=dialog.querySelector('.store-photo-dialog-stage');
+  stage.hidden=!hasPhotos;
 
   const mapsLink=dialog.querySelector('.store-photo-dialog-maps');
   const mapsUrl=typeof gallery.maps_url==='string'&&/^https?:\/\//i.test(gallery.maps_url)?gallery.maps_url:'';
@@ -215,8 +223,13 @@ function openStoreDetailDialog(trigger){
   activePhotoIndex=0;
   photoTouchStartX=null;
   dialog.querySelector('#storePhotoDialogTitle').textContent=activePhotoGallery.name;
-  dialog.querySelector('.store-photo-dialog-header .eyebrow').textContent=hasDetails?'Detail UMKM':'Galeri Foto';
-  renderStorePhotoGallery();
+  dialog.querySelector('.store-photo-dialog-header .eyebrow').textContent=hasDetails||!hasPhotos?'Detail UMKM':'Galeri Foto';
+  if(hasPhotos){
+    renderStorePhotoGallery();
+  }else{
+    dialog.querySelector('.store-photo-dialog-image').removeAttribute('src');
+    dialog.querySelector('.store-photo-dialog-image').alt='';
+  }
   dialog.showModal();
 }
 

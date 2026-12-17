@@ -81,7 +81,7 @@ $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
                 </div>
               </div>
               <div class="store-actions">
-                <?php if ($photoGallery['urls']): ?><button class="btn btn-photo store-detail-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>">Detail</button><?php endif; ?>
+                <button class="btn btn-photo store-detail-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>">Detail</button>
                 <a class="btn btn-primary map-route-link" target="_blank" rel="noopener" data-route-url="<?= htmlspecialchars(googleMapsDirectionsEmbedUrl($w, $s)) ?>" href="<?= htmlspecialchars(googleMapsStoreDirectionsUrl($w, $s)) ?>">Rute</a>
               </div>
             </article>

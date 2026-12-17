@@ -14,7 +14,11 @@ if($kat){$where[]='(kategori = ? OR kelompok_kategori = ?)';$params[]=$kat;$para
 $whereSql=$where?' WHERE '.implode(' AND ', $where):'';
 $count=db()->prepare("SELECT COUNT(*) FROM wisata".$whereSql);$count->execute($params);$total=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($total/$perPage));$page=min($requestedPage,$pages);$offset=($page-1)*$perPage;
-$stmt=db()->prepare("SELECT * FROM wisata".$whereSql." ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT $perPage OFFSET $offset");$stmt->execute($params);$items=$stmt->fetchAll();
+$stmt=db()->prepare("SELECT * FROM wisata".$whereSql." ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT ? OFFSET ?");
+foreach ($params as $index => $param) $stmt->bindValue($index + 1, $param, PDO::PARAM_STR);
+$stmt->bindValue(count($params) + 1, $perPage, PDO::PARAM_INT);
+$stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
+$stmt->execute();$items=$stmt->fetchAll();
 $photoMap = loadPlacePhotos('wisata', array_column($items, 'id'));
 $kabupatens=db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
 $kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);

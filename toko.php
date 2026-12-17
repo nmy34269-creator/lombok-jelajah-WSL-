@@ -8,7 +8,11 @@ $q=trim((string)($_GET['q']??''));$requestedPage=max(1,(int)($_GET['page']??1));
 $where=$q?' WHERE (nama_toko LIKE ? OR kategori LIKE ? OR alamat LIKE ?)':'';$params=$q?["%$q%","%$q%","%$q%"]:[];
 $count=db()->prepare('SELECT COUNT(*) FROM toko'.$where);$count->execute($params);$total=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($total/$per));$page=min($requestedPage,$pages);$offset=($page-1)*$per;
-$stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_toko ASC LIMIT '.$per.' OFFSET '.$offset);$stmt->execute($params);$items=$stmt->fetchAll();
+$stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_toko ASC LIMIT ? OFFSET ?');
+foreach ($params as $index => $param) $stmt->bindValue($index + 1, $param, PDO::PARAM_STR);
+$stmt->bindValue(count($params) + 1, $per, PDO::PARAM_INT);
+$stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
+$stmt->execute();$items=$stmt->fetchAll();
 $photoMap=loadPlacePhotos('toko',array_column($items,'id'));
 ?>
 <main class="inner-main">
@@ -52,7 +56,7 @@ $photoMap=loadPlacePhotos('toko',array_column($items,'id'));
           </div>
         </div>
         <div class="store-actions">
-          <?php if ($photoGallery['urls']): ?><button class="btn btn-photo store-detail-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>">Detail</button><?php endif; ?>
+          <button class="btn btn-photo store-detail-trigger" type="button" data-store-name="<?= htmlspecialchars($s['nama_toko'], ENT_QUOTES, 'UTF-8') ?>" data-photos="<?= htmlspecialchars($photoJson, ENT_QUOTES, 'UTF-8') ?>">Detail</button>
           <a class="btn btn-outline" target="_blank" rel="noopener" href="<?= htmlspecialchars($s['link_gmaps'] ?: 'https://www.google.com/maps/search/?api=1&query=' . urlencode($s['nama_toko'] . ' Lombok')) ?>">Petunjuk arah</a>
         </div>
       </article>

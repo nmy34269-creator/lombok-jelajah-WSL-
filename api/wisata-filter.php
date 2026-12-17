@@ -13,8 +13,11 @@ if ($kab !== '') { $where[]='kabupaten_kota LIKE ?'; $params[]="%$kab%"; }
 if ($kat !== '') { $where[]='(kategori = ? OR kelompok_kategori = ?)'; $params[]=$kat;$params[]=$kat; }
 $sql = 'SELECT * FROM wisata';
 if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
-$sql .= ' ORDER BY no_urut ASC LIMIT ' . $limit;
-$stmt = db()->prepare($sql); $stmt->execute($params);
+$sql .= ' ORDER BY no_urut ASC LIMIT ?';
+$stmt = db()->prepare($sql);
+foreach ($params as $index => $param) $stmt->bindValue($index + 1, $param, PDO::PARAM_STR);
+$stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
+$stmt->execute();
 $rows = $stmt->fetchAll();
 foreach ($rows as &$row) {
     $count = db()->prepare('SELECT COUNT(*) FROM toko WHERE lintang IS NOT NULL');
