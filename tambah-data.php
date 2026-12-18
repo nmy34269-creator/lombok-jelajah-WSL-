@@ -222,7 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['submission_success'] = $publicationStatus === 'published'
                         ? 'Terima kasih. Data sudah tampil di website dan masuk antrean tinjauan admin untuk dilengkapi.'
                         : 'Data diterima untuk ditinjau. Tambahkan minimal satu foto agar data mulai tampil di website.';
-                    header('Location: index.php#map-section', true, 303);
+                    header('Location: ./#map-section', true, 303);
                     exit;
                 }
             } catch (RuntimeException $exception) {
@@ -259,7 +259,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
       <ul><?php foreach ($errors as $error): ?><li><?= $escape($error) ?></li><?php endforeach; ?></ul>
     </div>
   <?php endif; ?>
-  <form class="submission-form" method="post" action="tambah-data.php" enctype="multipart/form-data">
+  <form class="submission-form" method="post" action="tambah-data" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token']) ?>">
     <div class="honeypot" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
     <label>Jenis data

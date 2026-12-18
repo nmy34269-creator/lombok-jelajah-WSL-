@@ -36,7 +36,7 @@ $storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko WHERE status_publikas
     </div>
   </section>
 
-  <form class="hero-search" id="homeSearch" action="destinasi.php" method="get">
+  <form class="hero-search" id="homeSearch" action="destinasi" method="get">
     <label><span>Kata kunci</span><input name="q" placeholder="Pantai, air terjun, desa..." value="<?= htmlspecialchars($_GET['q'] ?? '') ?>"></label>
     <label><span>Kabupaten / Kota</span><select name="kabupaten"><option value="">Semua wilayah</option><?php foreach ($kabupatens as $k): ?><option><?= htmlspecialchars($k) ?></option><?php endforeach; ?></select></label>
     <label><span>Kategori wisata</span><select name="kategori"><option value="">Semua kategori</option><?php foreach ($kategori as $k): ?><option><?= htmlspecialchars($k) ?></option><?php endforeach; ?></select></label>
@@ -52,18 +52,18 @@ $storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko WHERE status_publikas
   </section>
 
   <section class="section">
-    <div class="section-heading"><div><span class="eyebrow">Pilihan untukmu</span><h2>Destinasi Populer</h2></div><a class="text-link" href="destinasi.php">Lihat semua &rarr;</a></div>
+    <div class="section-heading"><div><span class="eyebrow">Pilihan untukmu</span><h2>Destinasi Populer</h2></div><a class="text-link" href="destinasi">Lihat semua &rarr;</a></div>
     <div class="card-grid">
       <?php foreach ($popular as $w): ?>
         <?php $photoUrl = $popularPhotos[(int) $w['id']][0] ?? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'; ?>
         <article class="destination-card">
-          <a href="detail-wisata.php?id=<?= (int)$w['id'] ?>" class="card-image">
+          <a href="wisata?id=<?= (int)$w['id'] ?>" class="card-image">
             <img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>">
             <span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori'] ?: $w['kategori']) ?></span>
           </a>
           <div class="card-body">
             <p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p>
-            <h3><a href="detail-wisata.php?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3>
+            <h3><a href="wisata?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3>
             <div class="card-meta"><span>◆ Lokasi destinasi</span><span class="distance-badge">Toko terdekat</span></div>
           </div>
         </article>
@@ -75,7 +75,7 @@ $storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko WHERE status_publikas
     <div class="section-heading"><div><span class="eyebrow">Mulai dari minatmu</span><h2>Jelajahi Berdasarkan Kategori</h2></div></div>
     <div class="category-pills">
       <?php foreach ($kategori as $cat): ?>
-        <a href="destinasi.php?kategori=<?= urlencode($cat) ?>"><span><?= htmlspecialchars(mb_substr($cat, 0, 1, 'UTF-8')) ?></span><?= htmlspecialchars($cat) ?></a>
+        <a href="destinasi?kategori=<?= urlencode($cat) ?>"><span><?= htmlspecialchars(mb_substr($cat, 0, 1, 'UTF-8')) ?></span><?= htmlspecialchars($cat) ?></a>
       <?php endforeach; ?>
     </div>
   </section>

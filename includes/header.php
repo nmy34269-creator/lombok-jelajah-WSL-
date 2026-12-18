@@ -25,14 +25,14 @@ $pageTitle = $pageTitle ?? 'Lombok Jelajah';
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.php" aria-label="Beranda Lombok Jelajah">
+    <a class="brand" href="./" aria-label="Beranda Lombok Jelajah">
       <span class="brand-mark"><img src="assets/icons/icon.png" alt=""></span><span>NTB <strong>Jelajah</strong></span>
     </a>
     <nav class="main-nav" aria-label="Navigasi utama">
-      <a href="index.php">Beranda</a>
-      <a href="destinasi.php">Destinasi</a>
-      <a href="toko.php">Toko & UMKM</a>
-      <a href="tambah-data.php">Tambah Tempat/Lokasi</a>
+      <a href="./">Beranda</a>
+      <a href="destinasi">Destinasi</a>
+      <a href="toko">Toko & UMKM</a>
+      <a href="tambah-data">Tambah Tempat/Lokasi</a>
     </nav>
     <div class="header-actions">
       <button class="theme-toggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false">

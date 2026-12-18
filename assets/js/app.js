@@ -335,7 +335,7 @@ async function loadMapPanel(w){
       <h3>${escapeHtml(w.nama_wisata)}</h3>
       <p>${escapeHtml((w.daya_tarik||'').slice(0,140))}</p>
       ${(data.results||[]).slice(0,3).map(s=>`<div class="top-store"><strong>${escapeHtml(s.nama_toko)}</strong><br>${storeDistanceLabel(s)?`${escapeHtml(storeDistanceLabel(s))} · `:''}${escapeHtml(s.kategori||s.tipe_toko||'Toko')}<br>${escapeHtml(storeRatingLabel(s))} · ${escapeHtml(storeReviewLabel(s))}${storeHoursMarkup(s)}${storePriceMarkup(s)}</div>`).join('')}
-      <a class="text-link" href="detail-wisata.php?id=${w.id}">Lihat detail &rarr;</a>`;
+      <a class="text-link" href="wisata?id=${w.id}">Lihat detail &rarr;</a>`;
   }
 }
 

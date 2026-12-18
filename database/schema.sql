@@ -69,7 +69,19 @@ CREATE TABLE admin_users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(64) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  mfa_secret VARCHAR(255) NULL,
+  mfa_last_counter BIGINT UNSIGNED NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE admin_login_attempts (
+  username_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  ip_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  window_started_at BIGINT UNSIGNED NOT NULL,
+  locked_until BIGINT UNSIGNED NULL,
+  PRIMARY KEY (username_hash, ip_hash),
+  INDEX idx_admin_login_attempts_window (window_started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE place_photos (

@@ -26,6 +26,8 @@ Aplikasi direktori destinasi wisata dan rekomendasi toko/UMKM terdekat untuk Lom
 4. Buka aplikasi:
    `http://localhost/lombok-wisata/`
 
+URL halaman menggunakan rute tanpa ekstensi PHP, misalnya `/destinasi`, `/wisata?id=1`, `/toko`, dan `/admin/`. Permalinks ini memerlukan modul Apache `mod_rewrite` serta izin `AllowOverride All` untuk `.htaccess`.
+
 Untuk database yang belum memiliki kolom `sumber_data`, jalankan migrasi kontribusi satu kali:
 ```bash
 /opt/lampp/bin/mysql -u root lombok_wisata < /opt/lampp/htdocs/lombok-wisata/database/migration_add_sumber_data.sql
@@ -46,7 +48,7 @@ Untuk database lama yang belum memiliki kolom kisaran harga UMKM, jalankan migra
 - `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Rekomendasi toko dibatasi pada kategori yang relevan untuk wisatawan (kuliner, penginapan, wisata, oleh-oleh, dan kebutuhan praktis) serta mengecualikan toko bangunan, perangkat keras, dan kategori konstruksi. Radius toko maksimal 10 km dan hanya dihitung untuk wisata dengan koordinat terverifikasi; lokasi tanpa koordinat tetap menampilkan rekomendasi area tanpa jarak numerik.
 - `toko.php`: direktori toko dan UMKM; tombol Detail membuka modal informasi usaha dengan galeri foto geser dari `place_photos` dan kisaran harga bila tersedia.
 - `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman langsung tampil dan masuk antrean tinjauan admin. Informasi yang belum diketahui dapat dikosongkan. Kontributor UMKM dapat mengisi kisaran harga dan mengunggah hingga 5 foto JPEG, PNG, atau WebP (maksimal 5 MB per foto), yang disimpan di `storage/photos` dan direferensikan melalui `place_photos`.
-- `admin/`: dashboard untuk meninjau kontribusi pengguna dan data dataset yang belum lengkap; admin dapat melengkapi informasi, menambah foto, menandai tinjauan selesai, atau mengarsipkan data.
+- `admin/`: dashboard di `/admin/` untuk meninjau kontribusi pengguna dan data dataset yang belum lengkap; admin dapat melengkapi informasi, menambah foto, menandai tinjauan selesai, atau mengarsipkan data. Halaman tambah data tersedia di `/admin/create`.
 - `api/toko-terdekat.php`: JSON rekomendasi toko dengan Haversine
 - `api/wisata-filter.php`: JSON pencarian destinasi
 
@@ -54,6 +56,28 @@ Peta beranda hanya menggunakan koordinat wisata dan toko yang tersimpan di datab
 Pastikan akun proses Apache memiliki izin tulis ke `storage/photos`; jangan membuka izin folder ke semua pengguna.
 
 ## Dashboard admin
+
+Perkuat login admin dengan MFA TOTP, batas 5 kegagalan per kombinasi username/IP (penguncian 15 menit), idle timeout 15 menit, dan batas sesi absolut 8 jam. Kode MFA berlaku 30 detik dan kode yang sama tidak dapat dipakai ulang. Sesi admin juga memakai cookie `HttpOnly`, `SameSite=Lax`, strict session mode, serta header anti-cache/clickjacking. Pembatasan memakai alamat dari `REMOTE_ADDR` dan tidak mempercayai `X-Forwarded-For`; jika hosting berada di belakang reverse proxy, pastikan server meneruskan IP klien tepercaya ke PHP.
+
+Untuk database yang sudah ada, jalankan migrasi autentikasi satu kali sebelum admin login:
+```bash
+/opt/lampp/bin/mysql -u root lombok_wisata < /opt/lampp/htdocs/lombok-wisata/database/migration_harden_admin_auth.sql
+```
+Skema baru sudah memuat kolom dan tabel ini.
+
+Secret TOTP dienkripsi di database. Buat kunci 32-byte:
+```bash
+openssl rand -base64 32
+```
+Simpan hasilnya sebagai `ADMIN_MFA_ENCRYPTION_KEY` di konfigurasi environment Apache/PHP (contoh XAMPP: `SetEnv ADMIN_MFA_ENCRYPTION_KEY "hasil-kunci"` di konfigurasi Apache), lalu restart Apache. Jangan simpan kunci ini di repository. Buat backup kunci secara aman; secret MFA tidak dapat didekripsi jika kuncinya hilang.
+
+Pada login pertama setelah migrasi, admin memasukkan password lalu mengikuti instruksi untuk menambahkan secret ke aplikasi authenticator. Untuk perangkat yang hilang, reset MFA hanya dari terminal tepercaya:
+```bash
+/opt/lampp/bin/php scripts/reset_admin_mfa.php admin
+```
+Admin tersebut harus setup authenticator kembali saat login berikutnya. Reset ini tidak mengubah password.
+
+Gunakan HTTPS di hosting produksi. Cookie sesi otomatis memakai atribut `Secure` ketika HTTPS aktif; jangan mengandalkan perlindungan login admin melalui HTTP.
 
 Untuk database lama yang belum memiliki kolom `status_publikasi`, jalankan migrasi moderasi setelah migrasi database lain (termasuk migrasi `place_photos`):
 ```bash

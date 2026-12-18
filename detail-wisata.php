@@ -6,7 +6,7 @@ require_once 'includes/operating-hours.php';
 require_once 'includes/store-photos.php';
 $id=(int)($_GET['id']??0);
 $stmt=db()->prepare("SELECT * FROM wisata WHERE id=? AND status_publikasi='published'");$stmt->execute([$id]);$w=$stmt->fetch();
-if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
+if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
 $wisataPhotos=loadPlacePhotos('wisata',[(int)$w['id']]);
 $wisataGallery=storePhotoGalleryData([],$wisataPhotos[(int)$w['id']]??[]);
 $wisataPhoto=$wisataGallery['urls'][0]??'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80';
@@ -24,7 +24,7 @@ $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
 ?>
 <main class="detail-main">
   <section class="detail-hero" style="background-image:linear-gradient(90deg,rgba(18,39,30,.82),rgba(18,39,30,.15)),url('<?= htmlspecialchars($wisataPhoto,ENT_QUOTES,'UTF-8') ?>')">
-    <a class="detail-back" href="destinasi.php" aria-label="Kembali ke halaman sebelumnya"><span class="detail-back-icon" aria-hidden="true">&larr;</span><span class="detail-back-label">Kembali</span></a>
+    <a class="detail-back" href="destinasi" aria-label="Kembali ke halaman sebelumnya"><span class="detail-back-icon" aria-hidden="true">&larr;</span><span class="detail-back-label">Kembali</span></a>
     <div><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span><h1><?= htmlspecialchars($w['nama_wisata']) ?></h1><p>◆ <?= htmlspecialchars($w['kabupaten_kota']) ?><?php if($w['kecamatan']): ?> · <?= htmlspecialchars($w['kecamatan']) ?><?php endif;?></p></div>
     <?php if($wisataGallery['urls']): ?><button class="btn btn-primary store-photo-trigger detail-hero-gallery" type="button" data-store-name="<?= htmlspecialchars($w['nama_wisata'],ENT_QUOTES,'UTF-8') ?>" data-photos="<?= htmlspecialchars($wisataPhotoJson,ENT_QUOTES,'UTF-8') ?>">Lihat <?= count($wisataGallery['urls']) ?> foto</button><?php endif;?>
   </section>

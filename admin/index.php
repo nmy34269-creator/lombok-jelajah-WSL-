@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
             $statement->execute([$selectedId]);
             $_SESSION['admin_flash'] = 'Data diarsipkan dan tidak ditampilkan di website.';
-            header('Location: index.php?view=review', true, 303);
+            header('Location: ./?view=review', true, 303);
             exit;
         }
 
@@ -294,7 +294,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $redirectParams['type'] = $type;
             $redirectParams['id'] = $selectedId;
         }
-        $redirectUrl = 'index.php?' . http_build_query($redirectParams);
+        $redirectUrl = './?' . http_build_query($redirectParams);
         header('Location: ' . $redirectUrl, true, 303);
         exit;
     } catch (RuntimeException $exception) {
@@ -503,18 +503,18 @@ $pageTitle = 'Kelengkapan Data';
 </head>
 <body class="admin-page">
   <header class="admin-topbar">
-    <a class="admin-brand" href="../index.php"><span class="brand-mark">N</span><span>NTB <strong>Jelajah</strong></span></a>
+    <a class="admin-brand" href="../"><span class="brand-mark">N</span><span>NTB <strong>Jelajah</strong></span></a>
     <span class="admin-context">Admin · Cek Kelengkapan Data</span>
     <div class="admin-user"><span class="admin-avatar">A</span><span><strong><?= $escape($_SESSION['admin_username'] ?? 'Admin') ?></strong><small>Pengelola data</small></span>
-      <form method="post" action="logout.php"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>"><button class="button button-quiet" type="submit">Keluar</button></form>
+      <form method="post" action="logout"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>"><button class="button button-quiet" type="submit">Keluar</button></form>
     </div>
   </header>
   <div class="admin-shell">
     <aside class="admin-sidebar">
-      <a class="<?= $view === 'review' ? 'active' : '' ?>" href="index.php"><span>◷</span> Data Belum Lengkap <b><?= number_format($dashboardStats['pending']) ?></b></a>
-      <a class="<?= $view === 'published' ? 'active' : '' ?>" href="index.php?view=published"><span>▤</span> Data Sudah Terbit</a>
-      <a href="create.php"><span>＋</span> Tambah Data</a>
-      <a href="../index.php"><span>⌂</span> Lihat Website</a>
+      <a class="<?= $view === 'review' ? 'active' : '' ?>" href="./"><span>◷</span> Data Belum Lengkap <b><?= number_format($dashboardStats['pending']) ?></b></a>
+      <a class="<?= $view === 'published' ? 'active' : '' ?>" href="./?view=published"><span>▤</span> Data Sudah Terbit</a>
+      <a href="create"><span>＋</span> Tambah Data</a>
+      <a href="../"><span>⌂</span> Lihat Website</a>
       <div class="sidebar-note"><strong>Aturan tayang & tinjauan</strong><p>Lokasi yang belum lengkap tetap tayang dan masuk antrean tinjauan.</p><p>Minimal satu foto diperlukan agar data bisa tampil. Lengkapi lokasi dan foto untuk menyelesaikan tinjauan.</p></div>
     </aside>
     <main class="admin-main">
@@ -531,7 +531,7 @@ $pageTitle = 'Kelengkapan Data';
         <article class="stat-card"><span class="stat-icon">☎</span><div><small>Kurang kontak / jam</small><strong><?= number_format($dashboardStats['contact']) ?></strong><span>Informasi pendukung</span></div></article>
         <article class="stat-card"><span class="stat-icon">⌖</span><div><small>Kurang alamat / koordinat</small><strong><?= number_format($dashboardStats['location']) ?></strong><span>Wajib untuk lokasi akurat</span></div></article>
       </section>
-      <form class="admin-filters" method="get" action="index.php">
+      <form class="admin-filters" method="get" action="./">
         <input type="hidden" name="view" value="<?= $escape($view) ?>">
         <input type="hidden" name="filter" value="<?= $escape($filter) ?>">
         <input type="hidden" name="page" value="1">
@@ -551,7 +551,7 @@ $pageTitle = 'Kelengkapan Data';
         </div>
       </form>
       <?php
-        $selectedItemUrl = static fn(array $row): string => 'index.php?' . http_build_query([
+        $selectedItemUrl = static fn(array $row): string => './?' . http_build_query([
             'type' => $row['place_type'], 'id' => $row['id'], 'view' => $view, 'filter' => $filter,
             'kind' => $kindFilter, 'q' => $search, 'page' => $page,
         ]);
@@ -597,7 +597,7 @@ $pageTitle = 'Kelengkapan Data';
           <?php if (!$selected): ?>
             <div class="empty-editor"><span>✦</span><h2>Pilih data untuk ditinjau</h2><p>Pilih lokasi dari daftar untuk mengisi atau memperbaiki informasinya.</p></div>
           <?php else: ?>
-            <form method="post" enctype="multipart/form-data" action="index.php?type=<?= $escape($type) ?>&id=<?= $selectedId ?>&view=<?= $escape($view) ?>&filter=<?= $escape($filter) ?>&kind=<?= $escape($kindFilter) ?>&q=<?= rawurlencode($search) ?>&page=<?= $page ?>">
+            <form method="post" enctype="multipart/form-data" action="./?type=<?= $escape($type) ?>&id=<?= $selectedId ?>&view=<?= $escape($view) ?>&filter=<?= $escape($filter) ?>&kind=<?= $escape($kindFilter) ?>&q=<?= rawurlencode($search) ?>&page=<?= $page ?>">
               <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
               <div class="editor-heading"><div><span class="admin-eyebrow"><?= $type === 'wisata' ? 'Tempat wisata' : 'Toko & UMKM' ?> · <?= $escape($selected['sumber_data'] === 'pengguna' ? 'Kontribusi pengguna' : 'Dataset utama') ?></span><h2>Lengkapi Informasi</h2></div><div class="status-pair"><span class="status-chip status-<?= $escape($selected['status_tinjauan']) ?>"><?= $escape($selected['status_tinjauan'] === 'reviewed' ? 'Sudah ditinjau' : ($selected['status_tinjauan'] === 'rejected' ? 'Diarsipkan' : 'Menunggu tinjauan')) ?></span><span class="status-chip status-<?= $selected['status_publikasi'] === 'published' ? 'published' : 'pending' ?>"><?= $selected['status_publikasi'] === 'published' ? 'Tampil di web' : 'Belum tayang · perlu foto' ?></span></div></div>
               <div class="selected-summary"><strong><?= $escape($selectedName) ?></strong><span><?= $escape($selectedCategory ?: 'Kategori belum diisi') ?> · <?= $escape($selectedRegion ?: 'Wilayah belum diisi') ?></span><?php if ($selected['created_at']): ?><small>Ditambahkan <?= $escape(date('d M Y', strtotime((string) $selected['created_at']))) ?></small><?php endif; ?></div>

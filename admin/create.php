@@ -204,7 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['admin_flash'] = $publicationStatus === 'published'
             ? 'Data berhasil ditambahkan dan langsung tampil di website. Data masuk antrean tinjauan admin.'
             : 'Data berhasil ditambahkan. Unggah foto dari halaman tinjauan agar data tampil di website.';
-        header('Location: index.php?' . http_build_query([
+        header('Location: ./?' . http_build_query([
             'view' => 'review',
             'kind' => $type,
             'q' => $name,
@@ -249,25 +249,25 @@ $pageTitle = 'Tambah Data';
 </head>
 <body class="admin-page">
   <header class="admin-topbar">
-    <a class="admin-brand" href="../index.php"><span class="brand-mark">N</span><span>NTB <strong>Jelajah</strong></span></a>
+    <a class="admin-brand" href="../"><span class="brand-mark">N</span><span>NTB <strong>Jelajah</strong></span></a>
     <span class="admin-context">Admin · Tambah Data Lokasi</span>
     <div class="admin-user"><span class="admin-avatar">A</span><span><strong><?= $escape($_SESSION['admin_username'] ?? 'Admin') ?></strong><small>Pengelola data</small></span>
-      <form method="post" action="logout.php"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>"><button class="button button-quiet" type="submit">Keluar</button></form>
+      <form method="post" action="logout"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>"><button class="button button-quiet" type="submit">Keluar</button></form>
     </div>
   </header>
   <div class="admin-shell">
     <aside class="admin-sidebar">
-      <a href="index.php"><span>◷</span> Data Belum Lengkap</a>
-      <a href="index.php?view=published"><span>▤</span> Data Sudah Terbit</a>
-      <a class="active" href="create.php"><span>＋</span> Tambah Data</a>
-      <a href="../index.php"><span>⌂</span> Lihat Website</a>
+      <a href="./"><span>◷</span> Data Belum Lengkap</a>
+      <a href="./?view=published"><span>▤</span> Data Sudah Terbit</a>
+      <a class="active" href="create"><span>＋</span> Tambah Data</a>
+      <a href="../"><span>⌂</span> Lihat Website</a>
       <div class="sidebar-note"><strong>Tambah lokasi</strong><p>Data dengan foto akan langsung tampil dan masuk antrean tinjauan. Tanpa foto, data tersimpan di antrean sampai foto ditambahkan.</p></div>
     </aside>
     <main class="admin-main">
       <section class="admin-heading">
         <div><span class="admin-eyebrow">Kelola lokasi website</span><h1>Tambah Data Wisata & UMKM</h1>
           <p>Isi informasi lokasi dan pilih foto agar data dapat langsung tampil di website.</p></div>
-        <a class="button button-light" href="index.php">Kembali ke daftar</a>
+        <a class="button button-light" href="./">Kembali ke daftar</a>
       </section>
       <?php foreach ($errors as $error): ?><div class="notice notice-error" role="alert"><?= $escape($error) ?></div><?php endforeach; ?>
       <section class="admin-create-card">
@@ -361,7 +361,7 @@ $pageTitle = 'Tambah Data';
           <p class="create-note">Nama wajib diisi. Foto dan informasi lokasi yang belum tersedia dapat dilengkapi kemudian dari halaman tinjauan admin.</p>
           <div class="editor-actions">
             <button class="button button-primary" type="submit">Simpan data</button>
-            <a class="button button-light" href="index.php">Batal</a>
+            <a class="button button-light" href="./">Batal</a>
           </div>
         </form>
       </section>
