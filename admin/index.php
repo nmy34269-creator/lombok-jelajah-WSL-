@@ -139,16 +139,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        foreach (['url_gmaps', 'link_gmaps'] as $urlField) {
-            if ($type === 'toko' && $urlField === 'url_gmaps') {
-                continue;
-            }
+        $mapUrlFields = $type === 'wisata'
+            ? ['url_gmaps' => 'Link Google Maps']
+            : ['link_gmaps' => 'Link Google Maps'];
+        foreach ($mapUrlFields as $urlField => $label) {
             $url = $formValues[$urlField];
             if ($url !== '') {
                 $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
                 if (strlen($url) > 2048 || filter_var($url, FILTER_VALIDATE_URL) === false
                     || !in_array($scheme, ['http', 'https'], true)) {
-                    throw new RuntimeException('Tautan peta atau website harus berupa URL HTTP/HTTPS yang valid.');
+                    throw new RuntimeException("$label harus berupa URL HTTP/HTTPS yang valid.");
                 }
             }
         }

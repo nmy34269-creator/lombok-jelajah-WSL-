@@ -301,6 +301,24 @@ function adminMfaEncryptionKey(): string
     if (!is_string($configuredKey) || $configuredKey === '') {
         $configuredKey = $_SERVER['ADMIN_MFA_ENCRYPTION_KEY'] ?? null;
     }
+    if (!is_string($configuredKey) || $configuredKey === '') {
+        $secretFiles = [dirname(__DIR__) . '/admin-secrets.php'];
+        $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+        if (is_string($documentRoot) && $documentRoot !== '') {
+            $secretFiles[] = dirname($documentRoot) . '/admin-secrets.php';
+        }
+
+        foreach (array_unique($secretFiles) as $secretFile) {
+            if (is_file($secretFile)) {
+                $secretConfig = require $secretFile;
+                if (!is_array($secretConfig)) {
+                    throw new RuntimeException('File konfigurasi secret admin tidak valid.');
+                }
+                $configuredKey = $secretConfig['ADMIN_MFA_ENCRYPTION_KEY'] ?? null;
+                break;
+            }
+        }
+    }
     $key = is_string($configuredKey) ? base64_decode($configuredKey, true) : false;
     if (!function_exists('openssl_encrypt') || !function_exists('openssl_decrypt')
         || !is_string($key) || strlen($key) !== 32) {

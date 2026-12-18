@@ -201,7 +201,7 @@ $qrCodeDataUri = $otpAuthUri !== '' ? (new QRCode())->render($otpAuthUri) : '';
   <link rel="stylesheet" href="../assets/css/admin.css?v=<?= filemtime(__DIR__ . '/../assets/css/admin.css') ?>">
 </head>
 <body class="login-page">
-  <main class="login-card">
+  <main class="login-card<?= $pendingSetupSecret !== '' ? ' login-card-mfa-setup' : '' ?>">
     <a class="admin-brand" href="../"><span class="brand-mark">N</span><span>NTB <strong>Jelajah</strong></span></a>
     <span class="admin-eyebrow">Area pengelola</span>
     <h1><?= $hasPendingLogin ? 'Verifikasi MFA' : 'Masuk ke dashboard' ?></h1>
@@ -209,11 +209,15 @@ $qrCodeDataUri = $otpAuthUri !== '' ? (new QRCode())->render($otpAuthUri) : '';
     <?php if ($error !== ''): ?><div class="notice notice-error" role="alert"><?= adminEscape($error) ?></div><?php endif; ?>
     <?php if ($hasPendingLogin): ?>
       <?php if ($pendingSetupSecret !== ''): ?>
-        <p>Pindai QR ini dengan aplikasi authenticator. Jika tidak bisa memindai, masukkan kunci secara manual. Kunci hanya ditampilkan selama proses setup ini.</p>
-        <div class="mfa-setup-qr"><img src="<?= htmlspecialchars($qrCodeDataUri, ENT_QUOTES, 'UTF-8') ?>" alt="QR code setup authenticator"></div>
-        <p><strong>Akun:</strong> <?= adminEscape($pendingUsername) ?></p>
-        <p><strong>Kunci setup:</strong> <code><?= adminEscape($pendingSetupSecret) ?></code></p>
-        <details><summary>Tampilkan URI setup</summary><p><code class="mfa-setup-uri"><?= adminEscape($otpAuthUri) ?></code></p></details>
+        <div class="mfa-setup-layout">
+          <div class="mfa-setup-details">
+            <p>Pindai QR ini dengan aplikasi authenticator. Jika tidak bisa memindai, masukkan kunci secara manual. Kunci hanya ditampilkan selama proses setup ini.</p>
+            <p><strong>Akun:</strong> <?= adminEscape($pendingUsername) ?></p>
+            <p><strong>Kunci setup:</strong> <code><?= adminEscape($pendingSetupSecret) ?></code></p>
+            <details><summary>Tampilkan URI setup</summary><p><code class="mfa-setup-uri"><?= adminEscape($otpAuthUri) ?></code></p></details>
+          </div>
+          <div class="mfa-setup-qr"><img src="<?= htmlspecialchars($qrCodeDataUri, ENT_QUOTES, 'UTF-8') ?>" alt="QR code setup authenticator"></div>
+        </div>
       <?php else: ?>
         <p>Masukkan kode 6 digit dari aplikasi authenticator untuk <?= adminEscape($pendingUsername) ?>.</p>
       <?php endif; ?>

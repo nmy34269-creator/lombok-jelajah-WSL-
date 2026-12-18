@@ -143,10 +143,15 @@ button { cursor: pointer; }
 .admin-pagination .pagination-ellipsis { min-width: 14px; padding: 6px 0; color: var(--admin-muted); text-align: center; font-size: 10px; }
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 16% 12%, #f5e8d8, transparent 34%), var(--admin-bg); }
 .login-card { width: min(100%, 410px); padding: 31px; border: 1px solid var(--admin-line); border-radius: 14px; background: #fff; box-shadow: 0 14px 50px rgba(27, 38, 31, .09); }
+.login-card-mfa-setup { width: min(100%, 720px); }
 .login-card>.admin-brand { margin-bottom: 30px; }
 .login-card h1 { margin: 5px 0 8px; font-family: "Plus Jakarta Sans", sans-serif; font-size: 24px; }
 .login-card>p { margin: 0 0 18px; color: var(--admin-muted); line-height: 1.6; }
+.mfa-setup-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: center; gap: 24px; margin-bottom: 18px; }
+.mfa-setup-details { min-width: 0; }
+.mfa-setup-details>p { margin: 0 0 14px; color: var(--admin-muted); line-height: 1.6; }
 .mfa-setup-qr { display: grid; place-items: center; margin: 0 auto 18px; padding: 10px; width: fit-content; max-width: 100%; background: #fff; border: 1px solid var(--admin-line); border-radius: 10px; }
+.mfa-setup-layout .mfa-setup-qr { margin: 0; justify-self: center; }
 .mfa-setup-qr img { display: block; width: min(220px, 100%); height: auto; image-rendering: pixelated; }
 .login-card details { min-width: 0; }
 .login-card .mfa-setup-uri { display: block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all; white-space: normal; font-size: 11px; line-height: 1.5; }
@@ -154,6 +159,11 @@ button { cursor: pointer; }
 .login-form input { min-height: 41px; font-size: 13px; }
 .login-form .button { min-height: 42px; margin-top: 4px; font-size: 12px; }
 .back-link { margin-top: 18px; display: inline-block; color: var(--admin-muted); font-size: 11px; }
+
+@media (max-width: 640px) {
+  .mfa-setup-layout { grid-template-columns: 1fr; gap: 8px; }
+  .mfa-setup-layout .mfa-setup-qr { margin: 0 auto; }
+}
 
 @media (max-width: 1080px) {
   .admin-shell { grid-template-columns: 190px minmax(0, 1fr); }

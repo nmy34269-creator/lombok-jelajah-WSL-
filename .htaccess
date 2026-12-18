@@ -1,5 +1,6 @@
 Options -MultiViews
 RewriteEngine On
+RewriteRule ^admin-secrets\.php$ - [F,L]
 
 RewriteCond %{THE_REQUEST} \s/+[^\s?]*\.php(?:[?\s]) [NC]
 RewriteCond %{REQUEST_URI} ^(.*)/admin/index\.php$ [NC]

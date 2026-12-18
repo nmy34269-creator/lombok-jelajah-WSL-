@@ -74,7 +74,14 @@ Secret TOTP dienkripsi di database. Buat kunci 32-byte:
 ```bash
 openssl rand -base64 32
 ```
-Simpan hasilnya sebagai `ADMIN_MFA_ENCRYPTION_KEY` di konfigurasi environment Apache/PHP (contoh XAMPP: `SetEnv ADMIN_MFA_ENCRYPTION_KEY "hasil-kunci"` di konfigurasi Apache), lalu restart Apache. Jangan simpan kunci ini di repository. Buat backup kunci secara aman; secret MFA tidak dapat didekripsi jika kuncinya hilang.
+Simpan hasilnya sebagai `ADMIN_MFA_ENCRYPTION_KEY` di konfigurasi environment Apache/PHP (contoh XAMPP: `SetEnv ADMIN_MFA_ENCRYPTION_KEY "hasil-kunci"` di konfigurasi Apache), lalu restart Apache. Jika hosting tidak menyediakan konfigurasi environment variable, letakkan file `admin-secrets.php` di root aplikasi dengan isi:
+```php
+<?php
+return [
+    'ADMIN_MFA_ENCRYPTION_KEY' => 'hasil-kunci',
+];
+```
+Aplikasi menggunakan file ini sebagai fallback saat environment variable tidak tersedia. Aturan `.htaccess` memblokir akses web langsung ke file tersebut. Jangan masukkan file ini ke repository. Buat backup kunci secara aman; secret MFA tidak dapat didekripsi jika kuncinya hilang.
 
 Pada login pertama setelah migrasi, admin memasukkan password lalu memindai QR yang dibuat lokal pada halaman setup MFA dengan aplikasi authenticator di ponsel. Kunci manual tetap tersedia sebagai alternatif; secret tidak dikirim ke layanan QR eksternal. Untuk perangkat yang hilang, reset MFA hanya dari terminal tepercaya:
 ```bash
