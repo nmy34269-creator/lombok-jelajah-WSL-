@@ -22,8 +22,7 @@ Aplikasi direktori destinasi wisata dan rekomendasi toko/UMKM terdekat untuk Lom
    ```bash
    /opt/lampp/bin/php /opt/lampp/htdocs/lombok-wisata/scripts/import_excel.php
    ```
-   Importer juga dapat dibuka melalui:
-   `http://localhost/lombok-wisata/scripts/import_excel.php`
+   Importer hanya dapat dijalankan melalui terminal, bukan browser.
 4. Buka aplikasi:
    `http://localhost/lombok-wisata/`
 
@@ -46,9 +45,37 @@ Untuk database lama yang belum memiliki kolom kisaran harga UMKM, jalankan migra
 - `destinasi.php`: pencarian, filter, dan pagination
 - `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Rekomendasi toko dibatasi pada kategori yang relevan untuk wisatawan (kuliner, penginapan, wisata, oleh-oleh, dan kebutuhan praktis) serta mengecualikan toko bangunan, perangkat keras, dan kategori konstruksi. Radius toko maksimal 10 km dan hanya dihitung untuk wisata dengan koordinat terverifikasi; lokasi tanpa koordinat tetap menampilkan rekomendasi area tanpa jarak numerik.
 - `toko.php`: direktori toko dan UMKM; tombol Detail membuka modal informasi usaha dengan galeri foto geser dari `place_photos` dan kisaran harga bila tersedia.
-- `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman dengan koordinat valid langsung tampil di direktori dan peta. Kontributor UMKM dapat mengisi kisaran harga produk/layanan. Kontributor juga dapat mengunggah hingga 5 foto JPEG, PNG, atau WebP (maksimal 5 MB per foto), yang disimpan di `storage/photos` dan direferensikan melalui `place_photos`.
+- `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman langsung tampil dan masuk antrean tinjauan admin. Informasi yang belum diketahui dapat dikosongkan. Kontributor UMKM dapat mengisi kisaran harga dan mengunggah hingga 5 foto JPEG, PNG, atau WebP (maksimal 5 MB per foto), yang disimpan di `storage/photos` dan direferensikan melalui `place_photos`.
+- `admin/`: dashboard untuk meninjau kontribusi pengguna dan data dataset yang belum lengkap; admin dapat melengkapi informasi, menambah foto, menandai tinjauan selesai, atau mengarsipkan data.
 - `api/toko-terdekat.php`: JSON rekomendasi toko dengan Haversine
 - `api/wisata-filter.php`: JSON pencarian destinasi
 
-Peta beranda hanya menggunakan koordinat wisata dan toko yang tersimpan di database. Layer wisata tampil secara default; layer toko/UMKM dapat diaktifkan melalui kontrol peta agar tampilan tetap ringkas. Kiriman pengguna langsung dipublikasikan, dan importer Excel mempertahankan kiriman tersebut saat data sumber diperbarui.
+Peta beranda hanya menggunakan koordinat wisata dan toko yang tersimpan di database. Layer wisata tampil secara default; layer toko/UMKM dapat diaktifkan melalui kontrol peta agar tampilan tetap ringkas. Data yang menunggu tinjauan tetap tampil selama status publikasinya aktif; proses tinjauan tidak mengubah visibilitas. Admin dapat mengarsipkan kiriman bermasalah secara terpisah. Importer Excel mempertahankan kiriman pengguna saat data sumber diperbarui.
 Pastikan akun proses Apache memiliki izin tulis ke `storage/photos`; jangan membuka izin folder ke semua pengguna.
+
+## Dashboard admin
+
+Untuk database lama yang belum memiliki kolom `status_publikasi`, jalankan migrasi moderasi setelah migrasi database lain (termasuk migrasi `place_photos`):
+```bash
+/opt/lampp/bin/mysql -u root lombok_wisata < /opt/lampp/htdocs/lombok-wisata/database/migration_add_content_review.sql
+```
+
+Jika database sudah memakai dashboard versi sebelumnya (sudah memiliki `status_publikasi`), jalankan migrasi pemisahan status ini agar data `pending` tetap tampil dan status tinjauan disimpan terpisah:
+```bash
+/opt/lampp/bin/mysql -u root lombok_wisata < /opt/lampp/htdocs/lombok-wisata/database/migration_separate_review_visibility.sql
+```
+
+Setelah salah satu migrasi di atas, jalankan migrasi syarat foto. Data berfoto tetap tampil meski lokasi belum lengkap; data tanpa foto menunggu tinjauan dan belum tampil:
+```bash
+/opt/lampp/bin/mysql -u root lombok_wisata < /opt/lampp/htdocs/lombok-wisata/database/migration_require_place_photos.sql
+```
+
+Nama tempat wajib tersedia. Data berfoto langsung tampil, termasuk saat kategori, kabupaten/kota, alamat, atau koordinat belum lengkap; data tersebut tetap berstatus tinjauan `pending`. Tanpa foto, data tetap tersimpan dan masuk antrean, tetapi belum tampil di website. Untuk menyelesaikan tinjauan, nama, kategori/tipe, kabupaten/kota, alamat, koordinat valid, dan minimal satu foto harus tersedia. Kontak, jam operasional, dan deskripsi merupakan informasi tambahan.
+
+Buat akun admin dari terminal (password dimasukkan tanpa ditampilkan). Jika username sudah ada, password akun tersebut akan diperbarui; gunakan username baru untuk menambah akun:
+```bash
+cd /opt/lampp/htdocs/lombok-wisata
+/opt/lampp/bin/php scripts/create_admin.php admin
+```
+
+Buka `http://localhost/lombok-wisata/admin/` untuk masuk. Untuk database baru, impor `database/schema.sql` seperti biasa, lalu buat akun admin dengan perintah di atas. Gunakan HTTPS dan password yang kuat saat hosting.

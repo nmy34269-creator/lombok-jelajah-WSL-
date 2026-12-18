@@ -5,7 +5,7 @@ require_once 'includes/store-photos.php';
 $pageTitle='Toko & UMKM';
 include 'includes/header.php';
 $q=trim((string)($_GET['q']??''));$requestedPage=max(1,(int)($_GET['page']??1));$per=15;
-$where=$q?' WHERE (nama_toko LIKE ? OR kategori LIKE ? OR alamat LIKE ?)':'';$params=$q?["%$q%","%$q%","%$q%"]:[];
+$where=$q?' WHERE status_publikasi=\'published\' AND (nama_toko LIKE ? OR kategori LIKE ? OR alamat LIKE ?)':" WHERE status_publikasi='published'";$params=$q?["%$q%","%$q%","%$q%"]:[];
 $count=db()->prepare('SELECT COUNT(*) FROM toko'.$where);$count->execute($params);$total=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($total/$per));$page=min($requestedPage,$pages);$offset=($page-1)*$per;
 $stmt=db()->prepare('SELECT * FROM toko'.$where.' ORDER BY rating DESC, nama_toko ASC LIMIT ? OFFSET ?');

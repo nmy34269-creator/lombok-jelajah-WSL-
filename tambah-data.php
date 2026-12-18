@@ -71,8 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($nama === '' || mb_strlen($nama) > 255) $errors[] = 'Nama wajib diisi dan maksimal 255 karakter.';
         $categoryLimit = $jenis === 'wisata' ? 100 : 120;
         if (mb_strlen($kategori) > $categoryLimit) $errors[] = "Kategori maksimal $categoryLimit karakter.";
-        if ($wilayah === '' || mb_strlen($wilayah) > 120) $errors[] = 'Kabupaten/kota wajib diisi dan maksimal 120 karakter.';
-        if ($alamat === '') $errors[] = 'Alamat wajib diisi.';
+        if (mb_strlen($wilayah) > 120) $errors[] = 'Kabupaten/kota maksimal 120 karakter.';
         if ($jenis === 'wisata' && mb_strlen($operatingHours) > 150) $errors[] = 'Jam operasional maksimal 150 karakter.';
         if ($jenis === 'toko' && mb_strlen($storeOperatingHours) > 500) $errors[] = 'Jam operasional toko maksimal 500 karakter.';
         if ($jenis === 'toko' && mb_strlen($storePriceRange) > 150) $errors[] = 'Kisaran harga UMKM maksimal 150 karakter.';
@@ -122,37 +121,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $latitude = filter_var($latitudeRaw, FILTER_VALIDATE_FLOAT);
-        $longitude = filter_var($longitudeRaw, FILTER_VALIDATE_FLOAT);
-        if ($latitude === false || $longitude === false
-            || $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
-            $errors[] = 'Koordinat lintang dan bujur wajib valid. Isi manual atau gunakan link Google Maps yang memuat koordinat.';
+        $latitude = null;
+        $longitude = null;
+        if ($latitudeRaw !== '' || $longitudeRaw !== '') {
+            $latitude = filter_var($latitudeRaw, FILTER_VALIDATE_FLOAT);
+            $longitude = filter_var($longitudeRaw, FILTER_VALIDATE_FLOAT);
+            if ($latitude === false || $longitude === false
+                || $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+                $errors[] = 'Lintang dan bujur harus diisi berpasangan dengan koordinat yang valid.';
+            }
         }
 
         if (!$errors) {
             try {
                 $table = $jenis === 'wisata' ? 'wisata' : 'toko';
                 $nameColumn = $jenis === 'wisata' ? 'nama_wisata' : 'nama_toko';
-                $duplicate = db()->prepare(
-                    "SELECT id FROM $table WHERE $nameColumn = ? AND lintang = ? AND bujur = ? LIMIT 1"
-                );
-                $duplicate->execute([$nama, $latitude, $longitude]);
-                if ($duplicate->fetchColumn()) {
+                $isDuplicate = false;
+                if ($latitude !== null && $longitude !== null) {
+                    $duplicate = db()->prepare(
+                        "SELECT id FROM $table WHERE $nameColumn = ? AND lintang = ? AND bujur = ? LIMIT 1"
+                    );
+                    $duplicate->execute([$nama, $latitude, $longitude]);
+                    $isDuplicate = (bool) $duplicate->fetchColumn();
+                }
+                if ($isDuplicate) {
                     $errors[] = 'Lokasi dengan nama dan koordinat yang sama sudah terdaftar.';
                 } else {
+                    $publicationStatus = $validatedPhotos ? 'published' : 'pending';
                     $uploadedPhotos = [];
                     db()->beginTransaction();
                     if ($jenis === 'wisata') {
                         $insert = db()->prepare(
-                            "INSERT INTO wisata (sumber_data,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,jam_operasional,lintang,bujur,link_gmaps,url_gmaps,harga_tiket)
-                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO wisata (sumber_data,status_publikasi,status_tinjauan,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,jam_operasional,lintang,bujur,link_gmaps,url_gmaps,harga_tiket)
+                             VALUES ('pengguna',?,'pending',?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
+                            $publicationStatus,
                             $nama,
                             $kategori ?: null,
                             $kategori ?: null,
-                            $wilayah,
-                            $alamat,
+                            $wilayah ?: null,
+                            $alamat ?: null,
                             $operatingHours !== '' ? $operatingHours : null,
                             $latitude,
                             $longitude,
@@ -162,18 +171,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ]);
                     } else {
                         $insert = db()->prepare(
-                            "INSERT INTO toko (sumber_data,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,jam_buka,kisaran_harga,link_gmaps)
-                             VALUES ('pengguna',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO toko (sumber_data,status_publikasi,status_tinjauan,query_pencarian,nama_toko,kategori,tipe_toko,telepon,website,alamat,kota_kabupaten,provinsi,negara,lintang,bujur,rating,jumlah_ulasan,jam_buka,kisaran_harga,link_gmaps)
+                             VALUES ('pengguna',?,'pending',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
+                            $publicationStatus,
                             'Kiriman pengguna',
                             $nama,
                             $kategori ?: null,
                             $kategori ?: null,
                             $telepon ?: null,
                             $websiteUrl ?: null,
-                            $alamat,
-                            $wilayah,
+                            $alamat ?: null,
+                            $wilayah ?: null,
                             'Nusa Tenggara Barat',
                             'Indonesia',
                             $latitude,
@@ -209,9 +219,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     session_regenerate_id(true);
-                    $_SESSION['submission_success'] = $jenis === 'wisata'
-                        ? 'Lokasi wisata berhasil ditambahkan. Pin terbaru tersedia di peta beranda.'
-                        : 'Toko berhasil ditambahkan. Aktifkan layer Toko & UMKM pada peta beranda untuk melihat pin lokasinya.';
+                    $_SESSION['submission_success'] = $publicationStatus === 'published'
+                        ? 'Terima kasih. Data sudah tampil di website dan masuk antrean tinjauan admin untuk dilengkapi.'
+                        : 'Data diterima untuk ditinjau. Tambahkan minimal satu foto agar data mulai tampil di website.';
                     header('Location: index.php#map-section', true, 303);
                     exit;
                 }
@@ -241,7 +251,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
   <section class="page-hero">
     <span class="eyebrow">Kontribusi komunitas</span>
     <h1>Tambahkan Data Lokasi</h1>
-    <p>Data akan langsung tersimpan dan tampil di direktori. Lokasi harus memiliki koordinat yang benar agar pin peta tepat.</p>
+    <p>Kiriman yang memiliki foto langsung tampil di website dan masuk antrean tinjauan. Informasi lokasi yang belum diketahui boleh dikosongkan agar dapat dilengkapi.</p>
   </section>
   <?php if ($errors): ?>
     <div class="submission-message error" role="alert">
@@ -264,15 +274,15 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     <label>Kategori
       <input name="kategori" maxlength="120" value="<?= $escape($old['kategori']) ?>" placeholder="Contoh: Pantai, Kuliner, Kerajinan">
     </label>
-    <label>Kabupaten / kota <span aria-hidden="true">*</span>
-      <input name="wilayah" maxlength="120" value="<?= $escape($old['wilayah']) ?>" placeholder="Contoh: Lombok Barat" required>
+    <label>Kabupaten / kota
+      <input name="wilayah" maxlength="120" value="<?= $escape($old['wilayah']) ?>" placeholder="Contoh: Lombok Barat">
     </label>
-    <label>Alamat <span aria-hidden="true">*</span>
-      <textarea name="alamat" rows="3" required><?= $escape($old['alamat']) ?></textarea>
+    <label>Alamat
+      <textarea name="alamat" rows="3"><?= $escape($old['alamat']) ?></textarea>
     </label>
-    <label>Foto tempat (opsional)
+    <label>Foto tempat (minimal satu agar tampil)
       <input name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-      <small>Pilih hingga 5 foto JPEG, PNG, atau WebP. Maksimal 5 MB per foto.</small>
+      <small>Minimal satu foto agar data tampil. Pilih hingga 5 foto JPEG, PNG, atau WebP, maksimal 5 MB per foto.</small>
     </label>
     <label data-wisata-only>Jam operasional (opsional)
       <input name="jam_operasional" maxlength="150" value="<?= $escape($old['jam_operasional']) ?>" placeholder="Contoh: Setiap hari, 08.00-17.00">
@@ -301,10 +311,10 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
       <small>Biarkan kosong jika jumlahnya belum diketahui.</small>
     </label>
     <div class="coordinate-fields">
-      <label>Lintang <span aria-hidden="true">*</span>
+      <label>Lintang
         <input name="lintang" type="number" step="any" min="-90" max="90" value="<?= $escape($old['lintang']) ?>">
       </label>
-      <label>Bujur <span aria-hidden="true">*</span>
+      <label>Bujur
         <input name="bujur" type="number" step="any" min="-180" max="180" value="<?= $escape($old['bujur']) ?>">
       </label>
     </div>
@@ -312,8 +322,8 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
       <input name="url_gmaps" type="url" value="<?= $escape($old['url_gmaps']) ?>" placeholder="https://maps.google.com/...">
       <small>Koordinat dapat diisi manual atau diambil otomatis dari link Google Maps yang memuat koordinat. Di Google Maps, klik kanan atau tekan lama titik lokasi untuk menyalin koordinat.</small>
     </label>
-    <p class="submission-note">Pastikan nama, alamat, dan pin lokasi akurat. Kiriman langsung dipublikasikan.</p>
-    <button class="btn btn-primary" type="submit">Simpan & tampilkan lokasi</button>
+    <p class="submission-note">Nama wajib diisi. Minimal satu foto diperlukan agar kiriman tampil. Lokasi yang belum lengkap tetap dapat tampil jika sudah ada foto, dan tetap masuk antrean tinjauan admin.</p>
+    <button class="btn btn-primary" type="submit">Kirim untuk ditinjau</button>
   </form>
 </main>
 <?php include __DIR__ . '/includes/footer.php'; ?>

@@ -21,7 +21,7 @@ if ($radiusRaw !== null) {
 $category = trim((string) ($_GET['kategori'] ?? ''));
 $district = trim((string) ($_GET['kecamatan'] ?? ''));
 $county = trim((string) ($_GET['kabupaten'] ?? ''));
-$sql = 'SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL';
+$sql = "SELECT * FROM toko WHERE status_publikasi='published' AND lintang IS NOT NULL AND bujur IS NOT NULL";
 $params = [];
 if ($category !== '') {
     $sql .= ' AND (kategori LIKE ? OR tipe_toko LIKE ? OR subtypes LIKE ?)';

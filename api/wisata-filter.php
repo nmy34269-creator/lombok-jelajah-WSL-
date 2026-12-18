@@ -11,7 +11,7 @@ $where = []; $params = [];
 if ($q !== '') { $where[] = '(nama_wisata LIKE ? OR alamat_lengkap LIKE ? OR daya_tarik LIKE ?)'; $params[]="%$q%";$params[]="%$q%";$params[]="%$q%"; }
 if ($kab !== '') { $where[]='kabupaten_kota LIKE ?'; $params[]="%$kab%"; }
 if ($kat !== '') { $where[]='(kategori = ? OR kelompok_kategori = ?)'; $params[]=$kat;$params[]=$kat; }
-$sql = 'SELECT * FROM wisata';
+$sql = "SELECT * FROM wisata WHERE status_publikasi='published'";
 if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
 $sql .= ' ORDER BY no_urut ASC LIMIT ?';
 $stmt = db()->prepare($sql);
@@ -20,7 +20,7 @@ $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
 $stmt->execute();
 $rows = $stmt->fetchAll();
 foreach ($rows as &$row) {
-    $count = db()->prepare('SELECT COUNT(*) FROM toko WHERE lintang IS NOT NULL');
+    $count = db()->prepare("SELECT COUNT(*) FROM toko WHERE status_publikasi='published' AND lintang IS NOT NULL");
     $count->execute();
     $row['toko_count'] = (int) $count->fetchColumn();
 }

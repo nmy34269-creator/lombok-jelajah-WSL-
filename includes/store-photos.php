@@ -167,7 +167,7 @@ function validateUploadedPhotos(array $files): array
     return $validated;
 }
 
-function moveUploadedPhotos(array $photos): array
+function moveUploadedPhotos(array $photos, ?string $applicationPath = null): array
 {
     if (!$photos) {
         return [];
@@ -186,10 +186,11 @@ function moveUploadedPhotos(array $photos): array
             if (!move_uploaded_file($photo['temporary_path'], $target)) {
                 throw new RuntimeException('Foto gagal dipindahkan ke folder penyimpanan.');
             }
+            $basePath = $applicationPath ?? dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/tambah-data.php'));
+            $basePath = rtrim(str_replace('\\', '/', $basePath), '/.');
             $stored[] = [
                 'path' => $target,
-                'url' => rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/tambah-data.php'))), '/.')
-                    . '/storage/photos/' . $filename,
+                'url' => $basePath . '/storage/photos/' . $filename,
             ];
         }
     } catch (Throwable $exception) {

@@ -5,20 +5,20 @@ require_once 'includes/maps.php';
 require_once 'includes/operating-hours.php';
 require_once 'includes/store-photos.php';
 $id=(int)($_GET['id']??0);
-$stmt=db()->prepare('SELECT * FROM wisata WHERE id=?');$stmt->execute([$id]);$w=$stmt->fetch();
+$stmt=db()->prepare("SELECT * FROM wisata WHERE id=? AND status_publikasi='published'");$stmt->execute([$id]);$w=$stmt->fetch();
 if(!$w){http_response_code(404);$pageTitle='Tidak Ditemukan';include 'includes/header.php';echo '<main class="inner-main"><h1>Destinasi tidak ditemukan</h1><a class="btn btn-primary" href="destinasi.php">Lihat destinasi</a></main>';include 'includes/footer.php';exit;}
 $wisataPhotos=loadPlacePhotos('wisata',[(int)$w['id']]);
 $wisataGallery=storePhotoGalleryData([],$wisataPhotos[(int)$w['id']]??[]);
 $wisataPhoto=$wisataGallery['urls'][0]??'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80';
 $wisataPhotoJson=json_encode($wisataGallery,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);
 $pageTitle=$w['nama_wisata'];include 'includes/header.php';
-$storeCategoryRows=db()->query("SELECT tipe_toko,kategori,subtypes,nama_toko FROM toko WHERE tipe_toko IS NOT NULL AND tipe_toko<>'' ORDER BY tipe_toko")->fetchAll();
+$storeCategoryRows=db()->query("SELECT tipe_toko,kategori,subtypes,nama_toko FROM toko WHERE status_publikasi='published' AND tipe_toko IS NOT NULL AND tipe_toko<>'' ORDER BY tipe_toko")->fetchAll();
 $storeCategories=[];
 foreach($storeCategoryRows as $storeCategoryRow){if(isTourismRelevantStore($storeCategoryRow))$storeCategories[]=$storeCategoryRow['tipe_toko'];}
 $storeCategories=array_values(array_unique($storeCategories));
 $stores=[];$nearest=[];$radiusMaxKm=10.0;
-if($w['lintang']&&$w['bujur']){$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=nearestStores((float)$w['lintang'],(float)$w['bujur'],$stores,$radiusMaxKm,5);}
-else{$stores=db()->query('SELECT * FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL')->fetchAll();$nearest=storesByArea($stores,(string)$w['kecamatan'],(string)$w['kabupaten_kota'],5);$areaLabel=$w['kecamatan']?'Kecamatan '.$w['kecamatan']:'Area '.$w['kabupaten_kota'];foreach($nearest as &$store)$store['jarak_label']=$areaLabel;unset($store);}
+if($w['lintang']&&$w['bujur']){$stores=db()->query("SELECT * FROM toko WHERE status_publikasi='published' AND lintang IS NOT NULL AND bujur IS NOT NULL")->fetchAll();$nearest=nearestStores((float)$w['lintang'],(float)$w['bujur'],$stores,$radiusMaxKm,5);}
+else{$stores=db()->query("SELECT * FROM toko WHERE status_publikasi='published' AND lintang IS NOT NULL AND bujur IS NOT NULL")->fetchAll();$nearest=storesByArea($stores,(string)$w['kecamatan'],(string)$w['kabupaten_kota'],5);$areaLabel=$w['kecamatan']?'Kecamatan '.$w['kecamatan']:'Area '.$w['kabupaten_kota'];foreach($nearest as &$store)$store['jarak_label']=$areaLabel;unset($store);}
 $hasCoordinates=$w['lintang']!==null&&$w['bujur']!==null;
 $storePhotoMap=loadPlacePhotos('toko',array_column($nearest,'id'));
 ?>

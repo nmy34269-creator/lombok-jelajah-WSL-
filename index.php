@@ -9,18 +9,18 @@ unset($_SESSION['submission_success']);
 $pageTitle = 'Beranda';
 include 'includes/header.php';
 
-$popular = db()->query("SELECT * FROM wisata ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT 8")->fetchAll();
+$popular = db()->query("SELECT * FROM wisata WHERE status_publikasi='published' ORDER BY no_urut IS NULL ASC,no_urut ASC,id DESC LIMIT 8")->fetchAll();
 $popularPhotos = loadPlacePhotos('wisata', array_column($popular, 'id'));
-$kabupatens = db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
-$kategori = db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
-$mapItems = db()->query("SELECT id,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,kecamatan,alamat_lengkap,daya_tarik,lintang,bujur FROM wisata WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut,id")->fetchAll();
-$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website,jam_buka,kisaran_harga FROM toko WHERE lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
+$kabupatens = db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE status_publikasi='published' AND kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
+$kategori = db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE status_publikasi='published' AND kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
+$mapItems = db()->query("SELECT id,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,kecamatan,alamat_lengkap,daya_tarik,lintang,bujur FROM wisata WHERE status_publikasi='published' AND lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY no_urut,id")->fetchAll();
+$mapStores = db()->query("SELECT id,nama_toko,kategori,tipe_toko,alamat,kota_kabupaten,lintang,bujur,rating,link_gmaps,website,jam_buka,kisaran_harga FROM toko WHERE status_publikasi='published' AND lintang IS NOT NULL AND bujur IS NOT NULL ORDER BY nama_toko")->fetchAll();
 foreach ($mapStores as &$store) {
     $store['jam_buka_ringkas'] = formatStoreOperatingHours((string) ($store['jam_buka'] ?? ''));
 }
 unset($store);
-$tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata")->fetchColumn();
-$storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko")->fetchColumn();
+$tourismTotal = (int) db()->query("SELECT COUNT(*) FROM wisata WHERE status_publikasi='published'")->fetchColumn();
+$storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko WHERE status_publikasi='published'")->fetchColumn();
 ?>
 <main>
   <section class="hero">
@@ -30,8 +30,8 @@ $storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko")->fetchColumn();
       <h1>Pecahkan rasa penasaran<br>di setiap sudut NTB.</h1>
       <p>Temukan destinasi pilihan, petunjuk arah, dan toko lokal terdekat dalam satu perjalanan.</p>
       <div class="hero-stats" aria-label="Jumlah data di NTB Jelajah">
-        <article><span class="hero-stat-icon" aria-hidden="true">⌖</span><div><strong><?= number_format($tourismTotal, 0, ',', '.') ?></strong><small>Destinasi Wisata</small></div></article>
-        <article><span class="hero-stat-icon" aria-hidden="true">▣</span><div><strong><?= number_format($storeTotal, 0, ',', '.') ?></strong><small>UMKM & Toko Lokal</small></div></article>
+        <article><span class="hero-stat-icon" aria-hidden="true">⊙</span><div><strong><?= number_format($tourismTotal, 0, ',', '.') ?></strong><small>Destinasi Wisata</small></div></article>
+        <article><span class="hero-stat-icon" aria-hidden="true">☗</span><div><strong><?= number_format($storeTotal, 0, ',', '.') ?></strong><small>UMKM & Toko Lokal</small></div></article>
       </div>
     </div>
   </section>

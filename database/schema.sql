@@ -8,6 +8,8 @@ DROP TABLE IF EXISTS wisata;
 CREATE TABLE wisata (
   id INT AUTO_INCREMENT PRIMARY KEY,
   sumber_data VARCHAR(20) NOT NULL DEFAULT 'excel',
+  status_publikasi ENUM('pending', 'published', 'rejected') NOT NULL DEFAULT 'pending',
+  status_tinjauan ENUM('pending', 'reviewed', 'rejected') NOT NULL DEFAULT 'pending',
   no_urut INT NULL,
   nama_wisata VARCHAR(255) NOT NULL,
   kategori VARCHAR(100) NULL,
@@ -32,6 +34,8 @@ CREATE TABLE wisata (
 CREATE TABLE toko (
   id INT AUTO_INCREMENT PRIMARY KEY,
   sumber_data VARCHAR(20) NOT NULL DEFAULT 'excel',
+  status_publikasi ENUM('pending', 'published', 'rejected') NOT NULL DEFAULT 'pending',
+  status_tinjauan ENUM('pending', 'reviewed', 'rejected') NOT NULL DEFAULT 'pending',
   query_pencarian VARCHAR(255) NULL,
   nama_toko VARCHAR(255) NOT NULL,
   subtypes VARCHAR(255) NULL,
@@ -46,8 +50,8 @@ CREATE TABLE toko (
   provinsi VARCHAR(120) NULL,
   kode_pos VARCHAR(20) NULL,
   negara VARCHAR(100) NULL,
-  lintang DECIMAL(10,7) NOT NULL,
-  bujur DECIMAL(10,7) NOT NULL,
+  lintang DECIMAL(10,7) NULL,
+  bujur DECIMAL(10,7) NULL,
   rating DECIMAL(3,2) NULL,
   jumlah_ulasan INT NULL,
   status_bisnis VARCHAR(50) NULL,
@@ -59,6 +63,13 @@ CREATE TABLE toko (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_toko_coords (lintang, bujur),
   INDEX idx_toko_kat (kategori)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE admin_users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE place_photos (

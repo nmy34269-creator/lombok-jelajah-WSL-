@@ -7,7 +7,7 @@ $q = trim((string)($_GET['q'] ?? ''));
 $kab = trim((string)($_GET['kabupaten'] ?? ''));
 $kat = trim((string)($_GET['kategori'] ?? ''));
 $requestedPage = max(1, (int)($_GET['page'] ?? 1)); $perPage = 12;
-$where=[];$params=[];
+$where=["status_publikasi='published'"];$params=[];
 if($q){$where[]='(nama_wisata LIKE ? OR alamat_lengkap LIKE ? OR daya_tarik LIKE ?)';$params[]="%$q%";$params[]="%$q%";$params[]="%$q%";}
 if($kab){$where[]='kabupaten_kota LIKE ?';$params[]="%$kab%";}
 if($kat){$where[]='(kategori = ? OR kelompok_kategori = ?)';$params[]=$kat;$params[]=$kat;}
@@ -20,8 +20,8 @@ $stmt->bindValue(count($params) + 1, $perPage, PDO::PARAM_INT);
 $stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
 $stmt->execute();$items=$stmt->fetchAll();
 $photoMap = loadPlacePhotos('wisata', array_column($items, 'id'));
-$kabupatens=db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
-$kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
+$kabupatens=db()->query("SELECT DISTINCT kabupaten_kota FROM wisata WHERE status_publikasi='published' AND kabupaten_kota IS NOT NULL AND kabupaten_kota<>'' ORDER BY kabupaten_kota")->fetchAll(PDO::FETCH_COLUMN);
+$kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE status_publikasi='published' AND kelompok_kategori IS NOT NULL AND kelompok_kategori<>'' ORDER BY kelompok_kategori")->fetchAll(PDO::FETCH_COLUMN);
 ?>
 <main class="inner-main">
   <section class="page-hero"><span class="eyebrow">Direktori lengkap</span><h1>Temukan Destinasi</h1></section>
