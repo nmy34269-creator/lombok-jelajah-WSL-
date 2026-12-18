@@ -25,6 +25,8 @@ CREATE TABLE wisata (
   link_gmaps VARCHAR(255) NULL,
   url_gmaps TEXT NULL,
   harga_tiket VARCHAR(150) NULL,
+  rating DECIMAL(3,2) NULL,
+  jumlah_ulasan INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_wisata_coords (lintang, bujur),
   INDEX idx_wisata_kab (kabupaten_kota),

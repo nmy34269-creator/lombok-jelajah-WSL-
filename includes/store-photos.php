@@ -167,6 +167,35 @@ function validateUploadedPhotos(array $files): array
     return $validated;
 }
 
+function validateExternalPhotoUrls(string $input): array
+{
+    if (strlen($input) > 10244) {
+        throw new RuntimeException('Daftar URL foto terlalu panjang.');
+    }
+
+    $urls = [];
+    foreach (preg_split('/\R/', $input) ?: [] as $line) {
+        $url = trim($line);
+        if ($url === '') {
+            continue;
+        }
+
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if (strlen($url) > 2048 || filter_var($url, FILTER_VALIDATE_URL) === false
+            || !in_array($scheme, ['http', 'https'], true)) {
+            throw new RuntimeException('Setiap tautan foto harus berupa URL HTTP/HTTPS yang valid.');
+        }
+        $urls[] = $url;
+    }
+
+    $urls = array_values(array_unique($urls));
+    if (count($urls) > 5) {
+        throw new RuntimeException('Maksimal 5 URL foto yang dapat ditambahkan sekaligus.');
+    }
+
+    return $urls;
+}
+
 function moveUploadedPhotos(array $photos, ?string $applicationPath = null): array
 {
     if (!$photos) {
@@ -174,8 +203,13 @@ function moveUploadedPhotos(array $photos, ?string $applicationPath = null): arr
     }
 
     $directory = dirname(__DIR__) . '/storage/photos';
-    if (!is_dir($directory) || !is_writable($directory)) {
-        throw new RuntimeException('Folder penyimpanan foto tidak tersedia atau tidak dapat ditulisi.');
+    if (!is_dir($directory)) {
+        error_log('Photo upload directory not found: ' . $directory);
+        throw new RuntimeException('Folder storage/photos tidak ditemukan di dalam folder aplikasi.');
+    }
+    if (!is_writable($directory)) {
+        error_log('Photo upload directory is not writable by PHP: ' . $directory);
+        throw new RuntimeException('Folder storage/photos ada, tetapi PHP tidak memiliki izin tulis.');
     }
 
     $stored = [];

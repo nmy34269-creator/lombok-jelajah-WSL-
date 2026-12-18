@@ -16,7 +16,7 @@ $fields = [
     'jenis', 'nama', 'kategori', 'kelompok_kategori', 'tipe_toko', 'wilayah', 'kecamatan',
     'desa_kelurahan', 'kecamatan_area', 'alamat', 'jam_operasional', 'harga_tiket', 'daya_tarik',
     'jam_buka', 'kisaran_harga', 'telepon', 'website', 'rating', 'jumlah_ulasan', 'deskripsi',
-    'lintang', 'bujur', 'url_gmaps',
+    'lintang', 'bujur', 'url_gmaps', 'photo_urls',
 ];
 $old = array_fill_keys($fields, '');
 $old['jenis'] = $type;
@@ -73,18 +73,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Website toko harus berupa URL HTTP atau HTTPS yang valid.');
                 }
             }
-            if ($old['rating'] !== '') {
-                $rating = filter_var($old['rating'], FILTER_VALIDATE_FLOAT);
-                if ($rating === false || $rating < 0 || $rating > 5
-                    || !preg_match('/^\d+(?:\.\d{1,2})?$/', $old['rating'])) {
-                    throw new RuntimeException('Rating harus berupa angka 0 sampai 5 dengan maksimal 2 desimal.');
-                }
+        }
+
+        if ($old['rating'] !== '') {
+            $rating = filter_var($old['rating'], FILTER_VALIDATE_FLOAT);
+            if ($rating === false || $rating < 0 || $rating > 5
+                || !preg_match('/^\d+(?:\.\d{1,2})?$/', $old['rating'])) {
+                throw new RuntimeException('Rating harus berupa angka 0 sampai 5 dengan maksimal 2 desimal.');
             }
-            if ($old['jumlah_ulasan'] !== '') {
-                $reviewCount = filter_var($old['jumlah_ulasan'], FILTER_VALIDATE_INT);
-                if ($reviewCount === false || $reviewCount < 0 || $reviewCount > 2147483647) {
-                    throw new RuntimeException('Jumlah ulasan harus berupa bilangan bulat positif atau nol.');
-                }
+        }
+        if ($old['jumlah_ulasan'] !== '') {
+            $reviewCount = filter_var($old['jumlah_ulasan'], FILTER_VALIDATE_INT);
+            if ($reviewCount === false || $reviewCount < 0 || $reviewCount > 2147483647) {
+                throw new RuntimeException('Jumlah ulasan harus berupa bilangan bulat positif atau nol.');
             }
         }
 
@@ -112,6 +113,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $photoInput = $_FILES['photos'] ?? [];
         $validatedPhotos = validateUploadedPhotos(is_array($photoInput) ? $photoInput : []);
+        $externalPhotoUrls = validateExternalPhotoUrls($old['photo_urls']);
+        if (count($validatedPhotos) + count($externalPhotoUrls) > 5) {
+            throw new RuntimeException('Maksimal 5 foto dapat disimpan untuk satu lokasi.');
+        }
         $table = $type === 'wisata' ? 'wisata' : 'toko';
         $nameColumn = $type === 'wisata' ? 'nama_wisata' : 'nama_toko';
         if ($latitude !== null && $longitude !== null) {
@@ -124,15 +129,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $publicationStatus = $validatedPhotos ? 'published' : 'pending';
+        $publicationStatus = ($validatedPhotos || $externalPhotoUrls) ? 'published' : 'pending';
         $db->beginTransaction();
         if ($type === 'wisata') {
             $statement = $db->prepare(
                 'INSERT INTO wisata
                     (sumber_data, status_publikasi, status_tinjauan, nama_wisata, kategori,
                      kelompok_kategori, kabupaten_kota, kecamatan, desa_kelurahan, alamat_lengkap,
-                     jam_operasional, lintang, bujur, link_gmaps, url_gmaps, harga_tiket, daya_tarik)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                     jam_operasional, lintang, bujur, link_gmaps, url_gmaps, harga_tiket, rating,
+                     jumlah_ulasan, daya_tarik)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $statement->execute([
                 'admin',
@@ -151,6 +157,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 strlen($mapUrl) <= 255 ? ($mapUrl ?: null) : null,
                 $mapUrl ?: null,
                 $old['harga_tiket'] ?: null,
+                $old['rating'] !== '' ? $old['rating'] : null,
+                $old['jumlah_ulasan'] !== '' ? $old['jumlah_ulasan'] : null,
                 $old['daya_tarik'] ?: null,
             ]);
         } else {
@@ -191,12 +199,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $placeId = (int) $db->lastInsertId();
         $appPath = dirname(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/admin/create.php')));
         $uploadedPhotos = moveUploadedPhotos($validatedPhotos, $appPath);
-        if ($uploadedPhotos) {
+        if ($uploadedPhotos || $externalPhotoUrls) {
             $photoInsert = $db->prepare(
                 'INSERT INTO place_photos (place_type, place_id, photo_url) VALUES (?, ?, ?)'
             );
             foreach ($uploadedPhotos as $photo) {
                 $photoInsert->execute([$type, $placeId, $photo['url']]);
+            }
+            foreach ($externalPhotoUrls as $photoUrl) {
+                $photoInsert->execute([$type, $placeId, $photoUrl]);
             }
         }
         $db->commit();
@@ -306,6 +317,12 @@ $pageTitle = 'Tambah Data';
             <label>Harga tiket
               <input name="harga_tiket" maxlength="150" value="<?= $escape($old['harga_tiket']) ?>" placeholder="Contoh: Rp 10.000 atau Gratis">
             </label>
+            <label>Rating (0-5)
+              <input name="rating" type="number" min="0" max="5" step="0.01" value="<?= $escape($old['rating']) ?>" placeholder="Contoh: 4.5">
+            </label>
+            <label>Jumlah ulasan
+              <input name="jumlah_ulasan" type="number" min="0" max="2147483647" step="1" value="<?= $escape($old['jumlah_ulasan']) ?>" placeholder="Contoh: 120">
+            </label>
             <label class="create-field-wide">Deskripsi / daya tarik
               <textarea name="daya_tarik" rows="3"><?= $escape($old['daya_tarik']) ?></textarea>
             </label>
@@ -351,14 +368,18 @@ $pageTitle = 'Tambah Data';
             </label>
             <label class="create-field-wide">Link Google Maps
               <input name="url_gmaps" id="createMapUrl" type="url" maxlength="2048" value="<?= $escape($old['url_gmaps']) ?>" placeholder="https://maps.google.com/...">
-              <small>Koordinat dapat terisi otomatis jika link Google Maps memuat koordinat.</small>
+              <small>Lintang dan bujur terisi otomatis jika URL memuat koordinat.</small>
             </label>
             <label class="create-field-wide">Foto lokasi
               <input name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-              <small>Pilih hingga 5 foto JPEG, PNG, atau WebP, maksimal 5 MB per foto. Minimal satu foto agar data langsung tampil.</small>
+              <small>Pilih foto JPEG, PNG, atau WebP (maksimal 5 MB per file), atau isi URL langsung di bawah. Maksimal 5 foto gabungan.</small>
+            </label>
+            <label class="create-field-wide">URL foto (opsional, satu URL per baris)
+              <textarea name="photo_urls" rows="3" maxlength="10244" placeholder="https://contoh.com/foto.jpg"><?= $escape($old['photo_urls']) ?></textarea>
+              <small>URL disimpan sebagai tautan eksternal, bukan disalin ke server. Gunakan URL gambar publik langsung.</small>
             </label>
           </div>
-          <p class="create-note">Nama wajib diisi. Foto dan informasi lokasi yang belum tersedia dapat dilengkapi kemudian dari halaman tinjauan admin.</p>
+          <p class="create-note">Nama wajib diisi. Minimal satu foto agar data langsung tampil. Foto dan informasi lokasi yang belum tersedia dapat dilengkapi kemudian dari halaman tinjauan admin.</p>
           <div class="editor-actions">
             <button class="button button-primary" type="submit">Simpan data</button>
             <a class="button button-light" href="./">Batal</a>
@@ -367,6 +388,7 @@ $pageTitle = 'Tambah Data';
       </section>
     </main>
   </div>
+  <script src="../assets/js/google-maps-coordinates.js?v=<?= filemtime(__DIR__ . '/../assets/js/google-maps-coordinates.js') ?>" defer></script>
   <script src="../assets/js/admin-create.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin-create.js') ?>" defer></script>
 </body>
 </html>

@@ -64,6 +64,7 @@ $storeTotal = (int) db()->query("SELECT COUNT(*) FROM toko WHERE status_publikas
           <div class="card-body">
             <p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p>
             <h3><a href="wisata?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3>
+            <div class="destination-rating destination-rating-card"><span class="rating-score"><?= $w['rating'] !== null ? '★ ' . number_format((float) $w['rating'], 1) : 'Belum dinilai' ?></span><span><?= (int) ($w['jumlah_ulasan'] ?? 0) > 0 ? (int) $w['jumlah_ulasan'] . ' ulasan' : 'Belum ada ulasan' ?></span></div>
             <div class="card-meta"><span>◆ Lokasi destinasi</span><span class="distance-badge">Toko terdekat</span></div>
           </div>
         </article>

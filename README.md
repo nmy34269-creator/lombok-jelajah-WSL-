@@ -50,10 +50,10 @@ Untuk database lama yang belum memiliki kolom kisaran harga UMKM, jalankan migra
 ## Struktur fitur
 - `index.php`: beranda dengan jumlah destinasi dan toko dari database, pencarian, kategori, kartu populer, dan peta split view
 - `destinasi.php`: pencarian, filter, dan pagination
-- `detail-wisata.php`: saat dibuka peta hanya menampilkan lokasi wisata; peta rute ke toko berubah setelah pengunjung memilih Rute. Rekomendasi toko dibatasi pada kategori yang relevan untuk wisatawan (kuliner, penginapan, wisata, oleh-oleh, dan kebutuhan praktis) serta mengecualikan toko bangunan, perangkat keras, dan kategori konstruksi. Radius toko maksimal 10 km dan hanya dihitung untuk wisata dengan koordinat terverifikasi; lokasi tanpa koordinat tetap menampilkan rekomendasi area tanpa jarak numerik.
+- `detail-wisata.php`: menampilkan rating dan jumlah ulasan wisata, peta lokasi, serta rekomendasi toko. Peta rute ke toko berubah setelah pengunjung memilih Rute. Rekomendasi toko dibatasi pada kategori yang relevan untuk wisatawan (kuliner, penginapan, wisata, oleh-oleh, dan kebutuhan praktis) serta mengecualikan toko bangunan, perangkat keras, dan kategori konstruksi. Radius toko maksimal 10 km dan hanya dihitung untuk wisata dengan koordinat terverifikasi; lokasi tanpa koordinat tetap menampilkan rekomendasi area tanpa jarak numerik.
 - `toko.php`: direktori toko dan UMKM; tombol Detail membuka modal informasi usaha dengan galeri foto geser dari `place_photos` dan kisaran harga bila tersedia.
-- `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman langsung tampil dan masuk antrean tinjauan admin. Informasi yang belum diketahui dapat dikosongkan. Kontributor UMKM dapat mengisi kisaran harga dan mengunggah hingga 5 foto JPEG, PNG, atau WebP (maksimal 5 MB per foto), yang disimpan di `storage/photos` dan direferensikan melalui `place_photos`.
-- `admin/`: dashboard di `/admin/` untuk meninjau kontribusi pengguna dan data dataset yang belum lengkap; admin dapat melengkapi informasi, menambah foto, menandai tinjauan selesai, atau mengarsipkan data. Halaman tambah data tersedia di `/admin/create`.
+- `tambah-data.php`: formulir kontribusi lokasi wisata atau toko/UMKM; kiriman langsung tampil dan masuk antrean tinjauan admin. Rating dan jumlah ulasan bersifat opsional. Kontributor dapat mengunggah file JPEG, PNG, atau WebP (maksimal 5 MB per file) atau menambahkan URL gambar publik; file disimpan di `storage/photos`, sedangkan URL eksternal hanya direferensikan melalui `place_photos`. Maksimal 5 foto gabungan per lokasi.
+- `admin/`: dashboard di `/admin/` untuk meninjau kontribusi pengguna dan data dataset yang belum lengkap; admin dapat melengkapi informasi termasuk rating/jumlah ulasan, menambah atau menghapus foto terpilih melalui file atau URL eksternal (maksimal 5 foto per lokasi), menandai tinjauan selesai, atau mengarsipkan data. Data yang ditandai selesai ditinjau harus tetap memiliki minimal satu foto. Halaman tambah data tersedia di `/admin/create`.
 - `api/toko-terdekat.php`: JSON rekomendasi toko dengan Haversine
 - `api/wisata-filter.php`: JSON pencarian destinasi
 
@@ -61,6 +61,12 @@ Peta beranda hanya menggunakan koordinat wisata dan toko yang tersimpan di datab
 Pastikan akun proses Apache memiliki izin tulis ke `storage/photos`; jangan membuka izin folder ke semua pengguna.
 
 ## Dashboard admin
+
+Untuk database lama, tambahkan kolom rating wisata dan jumlah ulasan satu kali:
+```bash
+/opt/lampp/bin/mysql -u root lombok_wisata < /opt/lampp/htdocs/lombok-wisata/database/migration_add_wisata_rating.sql
+```
+Untuk shared hosting, jalankan isi file migrasi satu kali melalui phpMyAdmin. Database baru sudah memiliki kolom tersebut di `database/schema.sql`.
 
 Perkuat login admin dengan MFA TOTP, batas 5 kegagalan per kombinasi username/IP (penguncian 15 menit), idle timeout 15 menit, dan batas sesi absolut 8 jam. Kode MFA berlaku 30 detik dan kode yang sama tidak dapat dipakai ulang. Sesi admin juga memakai cookie `HttpOnly`, `SameSite=Lax`, strict session mode, serta header anti-cache/clickjacking. Pembatasan memakai alamat dari `REMOTE_ADDR` dan tidak mempercayai `X-Forwarded-For`; jika hosting berada di belakang reverse proxy, pastikan server meneruskan IP klien tepercaya ke PHP.
 

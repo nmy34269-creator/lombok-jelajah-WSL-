@@ -323,6 +323,23 @@ img {
     padding-top: 12px
 }
 
+.destination-rating {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--slate);
+    font-size: 11px
+}
+
+.destination-rating .rating-score {
+    color: var(--orange);
+    font-weight: 800
+}
+
+.destination-rating-card {
+    margin: -8px 0 14px
+}
+
 .distance-badge {
     color: var(--orange);
     font-weight: 800
@@ -551,6 +568,15 @@ img {
 
 .detail-hero p {
     margin: 0
+}
+
+.detail-hero .destination-rating {
+    margin-top: 10px;
+    color: rgba(255, 255, 255, .9)
+}
+
+.detail-hero .destination-rating .rating-score {
+    color: #ffd37a
 }
 
 .detail-layout {

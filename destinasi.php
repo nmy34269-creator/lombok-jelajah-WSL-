@@ -35,7 +35,7 @@ $kategori=db()->query("SELECT DISTINCT kelompok_kategori FROM wisata WHERE statu
   <div class="card-grid">
     <?php foreach($items as$w): ?>
       <?php $photoUrl = $photoMap[(int) $w['id']][0] ?? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'; ?>
-      <article class="destination-card"><a class="card-image" href="wisata?id=<?= (int)$w['id'] ?>"><img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>"><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span></a><div class="card-body"><p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p><h3><a href="wisata?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3></div></article>
+      <article class="destination-card"><a class="card-image" href="wisata?id=<?= (int)$w['id'] ?>"><img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($w['nama_wisata']) ?>"><span class="category-badge"><?= htmlspecialchars($w['kelompok_kategori']?:$w['kategori']) ?></span></a><div class="card-body"><p class="location"><?= htmlspecialchars($w['kabupaten_kota']) ?></p><h3><a href="wisata?id=<?= (int)$w['id'] ?>"><?= htmlspecialchars($w['nama_wisata']) ?></a></h3><div class="destination-rating destination-rating-card"><span class="rating-score"><?= $w['rating'] !== null ? '★ ' . number_format((float) $w['rating'], 1) : 'Belum dinilai' ?></span><span><?= (int) ($w['jumlah_ulasan'] ?? 0) > 0 ? (int) $w['jumlah_ulasan'] . ' ulasan' : 'Belum ada ulasan' ?></span></div></div></article>
     <?php endforeach;?>
   </div>
   <?php if($pages>1):

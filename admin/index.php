@@ -27,6 +27,8 @@ $filter = is_string($_GET['filter'] ?? null)
     : 'all';
 $search = trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : '');
 $formValues = [];
+$removePhotoIds = [];
+$photoCleanupFailed = false;
 
 $essentialWisata = "(COALESCE(TRIM(w.nama_wisata), '') = ''
     OR COALESCE(NULLIF(TRIM(w.kategori), ''), NULLIF(TRIM(w.kelompok_kategori), ''), '') = ''
@@ -53,6 +55,35 @@ $loadRecord = static function (string $recordType, int $id) use ($db): ?array {
     $statement->execute([$id]);
     $row = $statement->fetch();
     return $row ?: null;
+};
+$loadPhotoRecords = static function (string $recordType, int $id) use ($db): array {
+    $statement = $db->prepare(
+        'SELECT id, photo_url FROM place_photos WHERE place_type = ? AND place_id = ? ORDER BY id'
+    );
+    $statement->execute([$recordType, $id]);
+    $photos = [];
+    foreach ($statement->fetchAll() as $row) {
+        $url = trim((string) $row['photo_url']);
+        if (isPlacePhotoUrl($url)) {
+            $photos[] = ['id' => (int) $row['id'], 'url' => $url];
+        }
+    }
+    return $photos;
+};
+$localPhotoPath = static function (string $photoUrl): ?string {
+    $applicationPath = dirname(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')));
+    $applicationPath = rtrim(str_replace('\\', '/', $applicationPath), '/.');
+    $prefix = $applicationPath . '/storage/photos/';
+    $urlPath = parse_url($photoUrl, PHP_URL_PATH);
+    if (!is_string($urlPath) || !str_starts_with($urlPath, $prefix)) {
+        return null;
+    }
+
+    $filename = substr($urlPath, strlen($prefix));
+    if (preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/D', $filename) !== 1) {
+        return null;
+    }
+    return dirname(__DIR__) . '/storage/photos/' . $filename;
 };
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -82,17 +113,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ? [
                 'nama_wisata', 'kategori', 'kelompok_kategori', 'kabupaten_kota', 'kecamatan',
                 'desa_kelurahan', 'alamat_lengkap', 'lintang', 'bujur', 'url_gmaps', 'link_gmaps',
-                'daya_tarik', 'jam_operasional', 'harga_tiket',
+                'daya_tarik', 'jam_operasional', 'harga_tiket', 'rating', 'jumlah_ulasan', 'photo_urls',
             ]
             : [
                 'nama_toko', 'kategori', 'tipe_toko', 'kota_kabupaten', 'kecamatan_area', 'alamat',
                 'lintang', 'bujur', 'telepon', 'website', 'jam_buka', 'kisaran_harga', 'rating',
-                'jumlah_ulasan', 'deskripsi', 'link_gmaps',
+                'jumlah_ulasan', 'deskripsi', 'link_gmaps', 'photo_urls',
             ];
         foreach ($fields as $field) {
             $value = $_POST[$field] ?? '';
             $formValues[$field] = is_string($value) || is_numeric($value) ? trim((string) $value) : '';
         }
+        $submittedPhotoIds = $_POST['remove_photo_ids'] ?? [];
+        if (!is_array($submittedPhotoIds)) {
+            throw new RuntimeException('Pilihan foto untuk dihapus tidak valid.');
+        }
+        $removePhotoIds = [];
+        foreach ($submittedPhotoIds as $photoId) {
+            if (!is_string($photoId) && !is_int($photoId)) {
+                throw new RuntimeException('Pilihan foto untuk dihapus tidak valid.');
+            }
+            $photoId = (string) $photoId;
+            if (!ctype_digit($photoId) || (int) $photoId < 1) {
+                throw new RuntimeException('Pilihan foto untuk dihapus tidak valid.');
+            }
+            $removePhotoIds[] = (int) $photoId;
+        }
+        $removePhotoIds = array_values(array_unique($removePhotoIds));
 
         $nameField = $type === 'wisata' ? 'nama_wisata' : 'nama_toko';
         $regionField = $type === 'wisata' ? 'kabupaten_kota' : 'kota_kabupaten';
@@ -160,14 +207,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        if ($type === 'toko' && $formValues['rating'] !== '') {
+        if ($formValues['rating'] !== '') {
             $rating = filter_var($formValues['rating'], FILTER_VALIDATE_FLOAT);
             if ($rating === false || $rating < 0 || $rating > 5
                 || !preg_match('/^\d+(?:\.\d{1,2})?$/', $formValues['rating'])) {
                 throw new RuntimeException('Rating harus berupa angka 0 sampai 5 dengan maksimal 2 desimal.');
             }
         }
-        if ($type === 'toko' && $formValues['jumlah_ulasan'] !== '') {
+        if ($formValues['jumlah_ulasan'] !== '') {
             $reviewCount = filter_var($formValues['jumlah_ulasan'], FILTER_VALIDATE_INT);
             if ($reviewCount === false || $reviewCount < 0 || $reviewCount > 2147483647) {
                 throw new RuntimeException('Jumlah ulasan harus berupa bilangan bulat positif atau nol.');
@@ -175,9 +222,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $validatedPhotos = validateUploadedPhotos($_FILES['photos'] ?? []);
-        $existingPhotos = loadPlacePhotos($type, [$selectedId])[$selectedId] ?? [];
-        if (count($existingPhotos) + count($validatedPhotos) > 5) {
-            throw new RuntimeException('Maksimal 5 foto per lokasi, termasuk foto yang sudah tersimpan.');
+        $externalPhotoUrls = validateExternalPhotoUrls($formValues['photo_urls']);
+        $existingPhotoRecords = $loadPhotoRecords($type, $selectedId);
+        $existingPhotosById = [];
+        foreach ($existingPhotoRecords as $photo) {
+            $existingPhotosById[$photo['id']] = $photo;
+        }
+        $photosToRemove = [];
+        foreach ($removePhotoIds as $photoId) {
+            if (!isset($existingPhotosById[$photoId])) {
+                throw new RuntimeException('Salah satu foto yang dipilih sudah tidak tersedia. Muat ulang halaman.');
+            }
+            $photosToRemove[] = $existingPhotosById[$photoId];
+        }
+        $remainingPhotoUrls = [];
+        foreach ($existingPhotoRecords as $photo) {
+            if (!in_array($photo['id'], $removePhotoIds, true)) {
+                $remainingPhotoUrls[] = $photo['url'];
+            }
+        }
+        $externalPhotoUrls = array_values(array_filter(
+            $externalPhotoUrls,
+            static fn(string $url): bool => !in_array($url, $remainingPhotoUrls, true)
+        ));
+        $remainingPhotoCount = count($existingPhotoRecords) - count($photosToRemove);
+        if ($remainingPhotoCount + count($validatedPhotos) + count($externalPhotoUrls) > 5) {
+            throw new RuntimeException('Jumlah foto setelah perubahan maksimal 5 per lokasi.');
         }
         $category = trim($formValues['kategori']);
         $region = trim($formValues[$regionField]);
@@ -200,14 +270,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($latitude === null || $longitude === null) {
             $missingRequired[] = 'koordinat';
         }
-        if (!$existingPhotos && !$validatedPhotos) {
+        if ($remainingPhotoCount + count($validatedPhotos) + count($externalPhotoUrls) === 0) {
             $missingRequired[] = 'foto';
         }
         if ($action === 'review' && $missingRequired) {
             throw new RuntimeException('Lengkapi data wajib sebelum menandai tinjauan selesai: ' . implode(', ', $missingRequired) . '.');
         }
 
-        $publicationStatus = $formValues[$nameField] !== '' && ($existingPhotos || $validatedPhotos)
+        $publicationStatus = $formValues[$nameField] !== ''
+            && ($remainingPhotoCount + count($validatedPhotos) + count($externalPhotoUrls) > 0)
             ? 'published'
             : 'pending';
         $newPhotos = [];
@@ -216,7 +287,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $statement = $db->prepare(
                 "UPDATE wisata SET nama_wisata=?, kategori=?, kelompok_kategori=?, kabupaten_kota=?,
                  kecamatan=?, desa_kelurahan=?, alamat_lengkap=?, lintang=?, bujur=?, url_gmaps=?,
-                 link_gmaps=?, daya_tarik=?, jam_operasional=?, harga_tiket=?, status_publikasi=?, status_tinjauan=?
+                 link_gmaps=?, daya_tarik=?, jam_operasional=?, harga_tiket=?, rating=?, jumlah_ulasan=?,
+                 status_publikasi=?, status_tinjauan=?
                  WHERE id=?"
             );
             $statement->execute([
@@ -234,6 +306,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $formValues['daya_tarik'] ?: null,
                 $formValues['jam_operasional'] ?: null,
                 $formValues['harga_tiket'] ?: null,
+                $formValues['rating'] !== '' ? $formValues['rating'] : null,
+                $formValues['jumlah_ulasan'] !== '' ? $formValues['jumlah_ulasan'] : null,
                 $publicationStatus,
                 $action === 'review' ? 'reviewed' : 'pending',
                 $selectedId,
@@ -267,7 +341,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
         }
 
-        if ($validatedPhotos) {
+        if ($photosToRemove) {
+            $deletePhoto = $db->prepare(
+                'DELETE FROM place_photos WHERE id = ? AND place_type = ? AND place_id = ?'
+            );
+            foreach ($photosToRemove as $photo) {
+                $deletePhoto->execute([$photo['id'], $type, $selectedId]);
+            }
+        }
+
+        if ($validatedPhotos || $externalPhotoUrls) {
             $appPath = dirname(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')));
             $newPhotos = moveUploadedPhotos($validatedPhotos, $appPath);
             $photoInsert = $db->prepare(
@@ -276,13 +359,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($newPhotos as $photo) {
                 $photoInsert->execute([$type, $selectedId, $photo['url']]);
             }
+            foreach ($externalPhotoUrls as $photoUrl) {
+                $photoInsert->execute([$type, $selectedId, $photoUrl]);
+            }
         }
         $db->commit();
-        $_SESSION['admin_flash'] = $action === 'review'
+        $successMessage = $action === 'review'
             ? 'Perubahan disimpan, data sudah ditinjau, dan tampil di website.'
             : ($publicationStatus === 'published'
                 ? 'Perubahan disimpan. Data tetap tampil dan masih menunggu tinjauan.'
                 : 'Perubahan disimpan. Data menunggu minimal satu foto sebelum tampil dan tetap masuk antrean tinjauan.');
+        if ($photosToRemove) {
+            $photoReference = $db->prepare('SELECT 1 FROM place_photos WHERE photo_url = ? LIMIT 1');
+            foreach ($photosToRemove as $photo) {
+                $photoReference->execute([$photo['url']]);
+                if ($photoReference->fetchColumn() !== false) {
+                    continue;
+                }
+                $filePath = $localPhotoPath($photo['url']);
+                if ($filePath !== null && is_file($filePath) && !unlink($filePath)) {
+                    error_log('Unable to remove admin photo file: ' . $filePath);
+                    $photoCleanupFailed = true;
+                }
+            }
+            $successMessage .= ' ' . count($photosToRemove) . ' foto dihapus dari galeri.';
+        }
+        if (!empty($photoCleanupFailed)) {
+            $successMessage .= ' Sebagian berkas lokal gagal dihapus dari penyimpanan.';
+        }
+        $_SESSION['admin_flash'] = $successMessage;
         $redirectParams = [
             'view' => $view,
             'filter' => $filter,
@@ -466,7 +571,8 @@ if ($selectedId > 0 && !$selected) {
 if ($selected && $formValues) {
     $selected = array_replace($selected, $formValues);
 }
-$selectedPhotos = $selected && $selectedId > 0 ? (loadPlacePhotos($type, [$selectedId])[$selectedId] ?? []) : [];
+$selectedPhotoRecords = $selected && $selectedId > 0 ? $loadPhotoRecords($type, $selectedId) : [];
+$selectedPhotos = array_column($selectedPhotoRecords, 'url');
 $escape = static fn(mixed $value): string => adminEscape((string) ($value ?? ''));
 $selectedName = $selected
     ? (string) ($type === 'wisata' ? $selected['nama_wisata'] : $selected['nama_toko'])
@@ -612,7 +718,8 @@ $pageTitle = 'Kelengkapan Data';
                   <div class="field-pair"><label>Lintang <em>*</em><input name="lintang" type="number" step="any" min="-90" max="90" value="<?= $escape($selected['lintang']) ?>"></label><label>Bujur <em>*</em><input name="bujur" type="number" step="any" min="-180" max="180" value="<?= $escape($selected['bujur']) ?>"></label></div>
                   <label>Deskripsi / daya tarik<textarea name="daya_tarik" rows="3"><?= $escape($selected['daya_tarik']) ?></textarea></label>
                   <div class="field-pair"><label>Jam operasional<input name="jam_operasional" maxlength="150" value="<?= $escape($selected['jam_operasional']) ?>"></label><label>Harga tiket<input name="harga_tiket" maxlength="150" value="<?= $escape($selected['harga_tiket']) ?>"></label></div>
-                  <label>Link Google Maps<input name="url_gmaps" type="url" maxlength="2048" value="<?= $escape($selected['url_gmaps']) ?>" placeholder="https://maps.google.com/..."></label>
+                  <div class="field-pair"><label>Rating (0-5)<input name="rating" type="number" min="0" max="5" step="0.01" value="<?= $escape($selected['rating']) ?>"></label><label>Jumlah ulasan<input name="jumlah_ulasan" type="number" min="0" max="2147483647" step="1" value="<?= $escape($selected['jumlah_ulasan']) ?>"></label></div>
+                  <label>Link Google Maps<input name="url_gmaps" type="url" maxlength="2048" value="<?= $escape($selected['url_gmaps']) ?>" placeholder="https://maps.google.com/..."><small>Lintang dan bujur terisi otomatis jika URL memuat koordinat.</small></label>
                   <input type="hidden" name="link_gmaps" value="<?= $escape($selected['link_gmaps']) ?>">
                 </div>
               <?php else: ?>
@@ -626,10 +733,27 @@ $pageTitle = 'Kelengkapan Data';
                   <div class="field-pair"><label>Website<input name="website" type="url" maxlength="2048" value="<?= $escape($selected['website']) ?>" placeholder="https://..."></label><label>Kisaran harga<input name="kisaran_harga" maxlength="150" value="<?= $escape($selected['kisaran_harga']) ?>"></label></div>
                   <div class="field-pair"><label>Rating<input name="rating" type="number" min="0" max="5" step="0.01" value="<?= $escape($selected['rating']) ?>"></label><label>Jumlah ulasan<input name="jumlah_ulasan" type="number" min="0" step="1" value="<?= $escape($selected['jumlah_ulasan']) ?>"></label></div>
                   <label>Deskripsi<textarea name="deskripsi" rows="3"><?= $escape($selected['deskripsi']) ?></textarea></label>
-                  <label>Link Google Maps<input name="link_gmaps" type="url" maxlength="2048" value="<?= $escape($selected['link_gmaps']) ?>" placeholder="https://maps.google.com/..."></label>
+                  <label>Link Google Maps<input name="link_gmaps" type="url" maxlength="2048" value="<?= $escape($selected['link_gmaps']) ?>" placeholder="https://maps.google.com/..."><small>Lintang dan bujur terisi otomatis jika URL memuat koordinat.</small></label>
                 </div>
               <?php endif; ?>
-              <div class="photo-manager"><strong>Foto tempat <em>* minimal satu agar tampil</em></strong><span><?= count($selectedPhotos) ?> foto tersimpan · maks. 5 MB per file</span><div class="photo-thumbnails"><?php foreach ($selectedPhotos as $photo): ?><img src="<?= $escape($photo) ?>" alt="Foto lokasi" loading="lazy"><?php endforeach; ?></div><input name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>Minimal satu foto diperlukan agar data ditampilkan. Maksimal 5 foto per lokasi; foto yang sudah ada tidak dihapus.</small></div>
+              <div class="photo-manager">
+                <strong>Foto tempat <em>* minimal satu agar tampil</em></strong>
+                <span><?= count($selectedPhotos) ?> foto tersimpan · maks. 5 foto per lokasi</span>
+                <div class="photo-thumbnails">
+                  <?php foreach ($selectedPhotoRecords as $photo): ?>
+                    <label class="photo-thumbnail">
+                      <input type="checkbox" name="remove_photo_ids[]" value="<?= $photo['id'] ?>" aria-label="Tandai foto untuk dihapus" <?= in_array($photo['id'], $removePhotoIds, true) ? 'checked' : '' ?>>
+                      <img src="<?= $escape($photo['url']) ?>" alt="Foto lokasi" loading="lazy">
+                      <span class="photo-remove-icon" aria-hidden="true"></span>
+                    </label>
+                  <?php endforeach; ?>
+                </div>
+                <input name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                <label>URL foto baru (opsional, satu URL per baris)
+                  <textarea name="photo_urls" rows="3" maxlength="10244" placeholder="https://contoh.com/foto.jpg"><?= $escape($formValues['photo_urls'] ?? '') ?></textarea>
+                </label>
+                <small>URL disimpan sebagai tautan eksternal, bukan disalin ke server; gunakan URL gambar publik langsung. Tekan ikon × untuk menghapus foto tersimpan. Foto baru dari file dan URL digabung, maksimal 5 foto per lokasi.</small>
+              </div>
               <?php if ($selectedMissing): ?><div class="required-warning"><strong>Masih perlu dilengkapi untuk menyelesaikan tinjauan:</strong> <?= $escape(implode(', ', $selectedMissing)) ?>. Data berfoto tetap terlihat selama proses ini.</div><?php else: ?><div class="complete-note">✓ Informasi wajib sudah tersedia dan dapat ditandai selesai ditinjau.</div><?php endif; ?>
               <div class="editor-actions"><button class="button button-primary" type="submit" name="action" value="review">✓ Simpan & Tandai Ditinjau</button><button class="button button-light" type="submit" name="action" value="save">Simpan, Tetap Tinjau</button><button class="button button-danger" type="submit" name="action" value="reject" formnovalidate onclick="return confirm('Arsipkan data ini? Data tidak akan tampil di website.')">Arsipkan</button></div>
               <p class="real-time-note">Perubahan informasi langsung terlihat di website. Data baru tetap tampil selama menunggu tinjauan.</p>
@@ -639,5 +763,6 @@ $pageTitle = 'Kelengkapan Data';
       </section>
     </main>
   </div>
+  <script src="../assets/js/google-maps-coordinates.js?v=<?= filemtime(__DIR__ . '/../assets/js/google-maps-coordinates.js') ?>" defer></script>
 </body>
 </html>

@@ -117,8 +117,19 @@ button { cursor: pointer; }
 .photo-manager strong em { color: var(--admin-orange); font-style: normal; font-weight: 600; }
 .photo-manager>span, .photo-manager small { color: var(--admin-muted); font-size: 9px; }
 .photo-manager input { width: 100%; padding: 8px; border: 1px dashed #cfd3d0; border-radius: 6px; background: #fcfcfb; font-size: 10px; }
-.photo-thumbnails { display: flex; gap: 6px; }
+.photo-manager label { display: grid; gap: 5px; color: #424b55; font-size: 9px; font-weight: 600; }
+.photo-manager textarea { width: 100%; min-width: 0; padding: 8px; border: 1px solid #d9dbda; border-radius: 6px; color: var(--admin-ink); background: #fff; font-size: 10px; resize: vertical; }
+.photo-thumbnails { display: flex; flex-wrap: wrap; gap: 6px; }
 .photo-thumbnails img { width: 42px; height: 42px; object-fit: cover; border-radius: 5px; }
+.photo-thumbnail { position: relative; display: block; width: 42px; height: 42px; }
+.photo-manager .photo-thumbnail input { position: absolute; z-index: 2; top: -5px; right: -5px; width: 24px; height: 24px; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.photo-remove-icon { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid #fff; border-radius: 50%; background: #56625b; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); pointer-events: none; }
+.photo-remove-icon::before, .photo-remove-icon::after { position: absolute; width: 8px; height: 1.5px; border-radius: 1px; background: #fff; content: ""; }
+.photo-remove-icon::before { transform: rotate(45deg); }
+.photo-remove-icon::after { transform: rotate(-45deg); }
+.photo-thumbnail input:checked+img { opacity: .4; }
+.photo-thumbnail input:checked~.photo-remove-icon { background: var(--admin-orange); }
+.photo-thumbnail input:focus-visible~.photo-remove-icon { outline: 2px solid var(--admin-green); outline-offset: 2px; }
 .required-warning, .complete-note { margin-top: 11px; padding: 9px 10px; border-radius: 6px; font-size: 10px; line-height: 1.5; }
 .required-warning { color: #905322; background: #fff4e9; }
 .complete-note { color: #27623e; background: #eef8f0; }

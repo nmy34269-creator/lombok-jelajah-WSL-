@@ -22,6 +22,7 @@ $old = [
     'website_url' => '',
     'rating' => '',
     'jumlah_ulasan' => '',
+    'photo_urls' => '',
     'lintang' => '',
     'bujur' => '',
     'url_gmaps' => '',
@@ -61,10 +62,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $latitudeRaw = $old['lintang'];
         $longitudeRaw = $old['bujur'];
         $validatedPhotos = [];
+        $externalPhotoUrls = [];
         try {
             $validatedPhotos = validateUploadedPhotos($_FILES['photos'] ?? []);
+            $externalPhotoUrls = validateExternalPhotoUrls($old['photo_urls']);
         } catch (RuntimeException $exception) {
             $errors[] = $exception->getMessage();
+        }
+        if (count($validatedPhotos) + count($externalPhotoUrls) > 5) {
+            $errors[] = 'Maksimal 5 foto dapat disimpan untuk satu lokasi.';
         }
 
         if (!in_array($jenis, ['wisata', 'toko'], true)) $errors[] = 'Pilih jenis data yang valid.';
@@ -84,14 +90,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Website toko harus berupa URL HTTP atau HTTPS yang valid.';
             }
         }
-        if ($jenis === 'toko' && $old['rating'] !== '') {
+        if ($old['rating'] !== '') {
             $ratingValue = filter_var($old['rating'], FILTER_VALIDATE_FLOAT);
             if ($ratingValue === false || $ratingValue < 0 || $ratingValue > 5
                 || !preg_match('/^\d+(?:\.\d{1,2})?$/', $old['rating'])) {
                 $errors[] = 'Rating harus berupa angka 0 sampai 5 dengan maksimal 2 angka desimal.';
             }
         }
-        if ($jenis === 'toko' && $old['jumlah_ulasan'] !== '') {
+        if ($old['jumlah_ulasan'] !== '') {
             $reviewCountValue = filter_var($old['jumlah_ulasan'], FILTER_VALIDATE_INT);
             if ($reviewCountValue === false || $reviewCountValue < 0 || $reviewCountValue > 2147483647) {
                 $errors[] = 'Jumlah ulasan harus berupa bilangan bulat positif atau nol.';
@@ -147,13 +153,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($isDuplicate) {
                     $errors[] = 'Lokasi dengan nama dan koordinat yang sama sudah terdaftar.';
                 } else {
-                    $publicationStatus = $validatedPhotos ? 'published' : 'pending';
+                    $publicationStatus = ($validatedPhotos || $externalPhotoUrls) ? 'published' : 'pending';
                     $uploadedPhotos = [];
                     db()->beginTransaction();
                     if ($jenis === 'wisata') {
                         $insert = db()->prepare(
-                            "INSERT INTO wisata (sumber_data,status_publikasi,status_tinjauan,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,jam_operasional,lintang,bujur,link_gmaps,url_gmaps,harga_tiket)
-                             VALUES ('pengguna',?,'pending',?,?,?,?,?,?,?,?,?,?,?)"
+                            "INSERT INTO wisata (sumber_data,status_publikasi,status_tinjauan,nama_wisata,kategori,kelompok_kategori,kabupaten_kota,alamat_lengkap,jam_operasional,lintang,bujur,link_gmaps,url_gmaps,harga_tiket,rating,jumlah_ulasan)
+                             VALUES ('pengguna',?,'pending',?,?,?,?,?,?,?,?,?,?,?,?,?)"
                         );
                         $insert->execute([
                             $publicationStatus,
@@ -168,6 +174,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $mapUrl !== '' && strlen($mapUrl) <= 255 ? $mapUrl : null,
                             $mapUrl ?: null,
                             $ticketPrice !== '' ? $ticketPrice : null,
+                            $ratingValue,
+                            $reviewCountValue,
                         ]);
                     } else {
                         $insert = db()->prepare(
@@ -204,6 +212,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $placeId = (int) db()->lastInsertId();
                         foreach ($uploadedPhotos as $photo) {
                             $photoInsert->execute([$jenis, $placeId, $photo['url']]);
+                        }
+                        foreach ($externalPhotoUrls as $photoUrl) {
+                            $photoInsert->execute([$jenis, $placeId, $photoUrl]);
                         }
                         db()->commit();
                     } catch (RuntimeException $exception) {
@@ -282,7 +293,11 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     </label>
     <label>Foto tempat (minimal satu agar tampil)
       <input name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-      <small>Minimal satu foto agar data tampil. Pilih hingga 5 foto JPEG, PNG, atau WebP, maksimal 5 MB per foto.</small>
+      <small>Pilih foto JPEG, PNG, atau WebP (maksimal 5 MB per file), atau isi URL langsung di bawah. Maksimal 5 foto gabungan.</small>
+    </label>
+    <label>URL foto (opsional, satu URL per baris)
+      <textarea name="photo_urls" rows="3" maxlength="10244" placeholder="https://contoh.com/foto.jpg"><?= $escape($old['photo_urls']) ?></textarea>
+      <small>URL disimpan sebagai tautan eksternal, bukan disalin ke server. Gunakan URL gambar publik langsung; gambar bisa tidak tampil jika situs sumber memblokir hotlink atau menghapusnya.</small>
     </label>
     <label data-wisata-only>Jam operasional (opsional)
       <input name="jam_operasional" maxlength="150" value="<?= $escape($old['jam_operasional']) ?>" placeholder="Contoh: Setiap hari, 08.00-17.00">
@@ -302,11 +317,11 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
     <label data-store-only>Website toko (opsional)
       <input name="website_url" type="url" maxlength="2048" value="<?= $escape($old['website_url']) ?>" placeholder="https://contoh.com">
     </label>
-    <label data-store-only>Rating (0-5, opsional)
+    <label>Rating (0-5, opsional)
       <input name="rating" type="number" min="0" max="5" step="0.01" value="<?= $escape($old['rating']) ?>" placeholder="Contoh: 4.5">
       <small>Gunakan rating yang tertera; biarkan kosong jika belum diketahui.</small>
     </label>
-    <label data-store-only>Jumlah ulasan (opsional)
+    <label>Jumlah ulasan (opsional)
       <input name="jumlah_ulasan" type="number" min="0" max="2147483647" step="1" value="<?= $escape($old['jumlah_ulasan']) ?>" placeholder="Contoh: 120">
       <small>Biarkan kosong jika jumlahnya belum diketahui.</small>
     </label>
