@@ -1,7 +1,11 @@
 <?php
 declare(strict_types=1);
 
+use chillerlan\QRCode\QRCode;
+
 require_once __DIR__ . '/../includes/admin-auth.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+
 startAdminSession();
 
 $error = (string) ($_SESSION['admin_auth_notice'] ?? '');
@@ -183,6 +187,7 @@ if ($hasPendingLogin && $pendingSetupSecret !== '') {
     $issuer = rawurlencode('NTB Jelajah');
     $otpAuthUri = "otpauth://totp/$accountLabel?secret=$pendingSetupSecret&issuer=$issuer&algorithm=SHA1&digits=6&period=30";
 }
+$qrCodeDataUri = $otpAuthUri !== '' ? (new QRCode())->render($otpAuthUri) : '';
 ?>
 <!doctype html>
 <html lang="id">
@@ -204,7 +209,8 @@ if ($hasPendingLogin && $pendingSetupSecret !== '') {
     <?php if ($error !== ''): ?><div class="notice notice-error" role="alert"><?= adminEscape($error) ?></div><?php endif; ?>
     <?php if ($hasPendingLogin): ?>
       <?php if ($pendingSetupSecret !== ''): ?>
-        <p>Tambahkan akun ini ke aplikasi authenticator dengan memasukkan kunci berikut secara manual. Kunci hanya ditampilkan selama proses setup ini.</p>
+        <p>Pindai QR ini dengan aplikasi authenticator. Jika tidak bisa memindai, masukkan kunci secara manual. Kunci hanya ditampilkan selama proses setup ini.</p>
+        <div class="mfa-setup-qr"><img src="<?= htmlspecialchars($qrCodeDataUri, ENT_QUOTES, 'UTF-8') ?>" alt="QR code setup authenticator"></div>
         <p><strong>Akun:</strong> <?= adminEscape($pendingUsername) ?></p>
         <p><strong>Kunci setup:</strong> <code><?= adminEscape($pendingSetupSecret) ?></code></p>
         <details><summary>Tampilkan URI setup</summary><p><code class="mfa-setup-uri"><?= adminEscape($otpAuthUri) ?></code></p></details>

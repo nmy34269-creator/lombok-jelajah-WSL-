@@ -13,17 +13,22 @@ Aplikasi direktori destinasi wisata dan rekomendasi toko/UMKM terdekat untuk Lom
    ```bash
    sudo /opt/lampp/lampp start
    ```
-2. Import skema database:
+2. Pasang dependency PHP:
+   ```bash
+   cd /opt/lampp/htdocs/lombok-wisata
+   composer install
+   ```
+3. Import skema database:
    ```bash
    /opt/lampp/bin/mysql -u root < /opt/lampp/htdocs/lombok-wisata/database/schema.sql
    ```
    Alternatif: buka phpMyAdmin, buat/import `database/schema.sql`.
-3. Jalankan importer Excel:
+4. Jalankan importer Excel:
    ```bash
    /opt/lampp/bin/php /opt/lampp/htdocs/lombok-wisata/scripts/import_excel.php
    ```
    Importer hanya dapat dijalankan melalui terminal, bukan browser.
-4. Buka aplikasi:
+5. Buka aplikasi:
    `http://localhost/lombok-wisata/`
 
 URL halaman menggunakan rute tanpa ekstensi PHP, misalnya `/destinasi`, `/wisata?id=1`, `/toko`, dan `/admin/`. Permalinks ini memerlukan modul Apache `mod_rewrite` serta izin `AllowOverride All` untuk `.htaccess`.
@@ -71,7 +76,7 @@ openssl rand -base64 32
 ```
 Simpan hasilnya sebagai `ADMIN_MFA_ENCRYPTION_KEY` di konfigurasi environment Apache/PHP (contoh XAMPP: `SetEnv ADMIN_MFA_ENCRYPTION_KEY "hasil-kunci"` di konfigurasi Apache), lalu restart Apache. Jangan simpan kunci ini di repository. Buat backup kunci secara aman; secret MFA tidak dapat didekripsi jika kuncinya hilang.
 
-Pada login pertama setelah migrasi, admin memasukkan password lalu mengikuti instruksi untuk menambahkan secret ke aplikasi authenticator. Untuk perangkat yang hilang, reset MFA hanya dari terminal tepercaya:
+Pada login pertama setelah migrasi, admin memasukkan password lalu memindai QR yang dibuat lokal pada halaman setup MFA dengan aplikasi authenticator di ponsel. Kunci manual tetap tersedia sebagai alternatif; secret tidak dikirim ke layanan QR eksternal. Untuk perangkat yang hilang, reset MFA hanya dari terminal tepercaya:
 ```bash
 /opt/lampp/bin/php scripts/reset_admin_mfa.php admin
 ```

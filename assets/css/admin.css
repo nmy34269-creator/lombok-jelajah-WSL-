@@ -146,6 +146,8 @@ button { cursor: pointer; }
 .login-card>.admin-brand { margin-bottom: 30px; }
 .login-card h1 { margin: 5px 0 8px; font-family: "Plus Jakarta Sans", sans-serif; font-size: 24px; }
 .login-card>p { margin: 0 0 18px; color: var(--admin-muted); line-height: 1.6; }
+.mfa-setup-qr { display: grid; place-items: center; margin: 0 auto 18px; padding: 10px; width: fit-content; max-width: 100%; background: #fff; border: 1px solid var(--admin-line); border-radius: 10px; }
+.mfa-setup-qr img { display: block; width: min(220px, 100%); height: auto; image-rendering: pixelated; }
 .login-card details { min-width: 0; }
 .login-card .mfa-setup-uri { display: block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all; white-space: normal; font-size: 11px; line-height: 1.5; }
 .login-form { display: grid; gap: 13px; }
