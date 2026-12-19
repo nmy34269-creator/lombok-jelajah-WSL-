@@ -1,4 +1,5 @@
 *.xlsx
+storage/photos/*
 PRD.md
 prd.md
 .env
