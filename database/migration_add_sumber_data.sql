@@ -1,0 +1,5 @@
+ALTER TABLE wisata
+  ADD COLUMN sumber_data VARCHAR(20) NOT NULL DEFAULT 'excel' AFTER id;
+
+ALTER TABLE toko
+  ADD COLUMN sumber_data VARCHAR(20) NOT NULL DEFAULT 'excel' AFTER id;

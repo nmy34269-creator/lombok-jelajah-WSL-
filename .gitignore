@@ -1,4 +1,7 @@
 *.xlsx
+storage/photos/*
 PRD.md
 prd.md
 .env
+admin-secrets.php
+/vendor/
